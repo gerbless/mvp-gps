@@ -1,0 +1,91 @@
+# Ciclo de vida del viaje — LogiTrack MVP
+
+Cubre las épicas **E5 (Solicitudes)** y **E6 (Viajes)**. Es el corazón del sistema.
+
+## De la solicitud al viaje
+
+Estados de la **solicitud** (`request_status`):
+
+```
+enviada → aprobada → en_ejecucion → completada
+   │           │
+   │           └→ (genera 1+ viajes)
+   └→ rechazada (con motivo)
+        cancelada (antes de aprobación; después lo coordina Operaciones)
+```
+
+- El cliente puede cancelar solo antes de la aprobación.
+- Una solicitud aprobada genera **uno o más viajes** en estado `pendiente`.
+- La solicitud se marca `completada` cuando todos sus viajes finalizan.
+
+## Máquina de estados del viaje
+
+```mermaid
+stateDiagram-v2
+    [*] --> pendiente
+    pendiente --> asignado: Operaciones asigna conductor+vehículo
+    pendiente --> cancelado: Operaciones (motivo)
+    asignado --> aceptado: Conductor acepta
+    asignado --> pendiente: Conductor rechaza (motivo)
+    asignado --> cancelado: Operaciones (motivo)
+    aceptado --> en_origen: Conductor marca llegada a origen
+    en_origen --> en_transito: Evidencia de salida capturada
+    en_transito --> en_destino: Conductor marca llegada a destino
+    en_transito --> no_entregado: Operaciones (requiere incidencia)
+    en_destino --> entregado: Evidencia de entrega + firmante
+    en_destino --> no_entregado: Operaciones (requiere incidencia)
+    entregado --> cerrado: Operaciones revisa y cierra
+    cerrado --> [*]
+    cancelado --> [*]
+    no_entregado --> [*]
+```
+
+## Tabla de transiciones
+
+| Transición | Responsable | Condición |
+|---|---|---|
+| pendiente → asignado | Operaciones | Conductor y vehículo válidos (activos) |
+| asignado → aceptado | Conductor | Confirmación explícita |
+| asignado → pendiente | Conductor | Rechazo con motivo |
+| aceptado → en_origen | Conductor | Marca llegada a origen |
+| en_origen → en_transito | Conductor | Evidencia mínima de salida capturada (o excepción) |
+| en_transito → en_destino | Conductor | Marca llegada a destino → dispara aviso de llegada + alerta web a Operaciones |
+| en_destino → entregado | Conductor | Evidencia de entrega: foto del documento firmado + nombre del firmante (o excepción) |
+| entregado → cerrado | Operaciones | Revisa evidencia; puede pedir otra foto sin borrar la original |
+| (antes de salida) → cancelado | Operaciones | Motivo obligatorio |
+| en_transito/en_destino → no_entregado | Operaciones | Requiere incidencia registrada |
+
+La máquina se implementa como una **Edge Function** que valida la transición y, en conjunto con **triggers**, impide saltos inválidos. Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen y hora.
+
+## Reglas de negocio (implementar en servidor)
+
+| ID | Regla |
+|---|---|
+| RB-01 | Toda lectura/escritura respeta el aislamiento por cliente (RLS). |
+| RB-02 | El cliente solo ve datos de su organización. |
+| RB-03 | Una solicitud aprobada origina uno o más viajes; el viaje es la unidad de ejecución. |
+| RB-04 | No asignar recursos inactivos. |
+| RB-05 | Una excepción requiere permiso, motivo, autor y fecha; queda auditada. |
+| RB-06 | Un viaje solo está aceptado si el conductor lo confirma. |
+| RB-07 | Sin evidencia mínima de salida no se marca `en_transito`, salvo excepción. |
+| RB-08 | La evidencia no se sobrescribe ni se borra por usuarios. |
+| RB-09 | El aviso de llegada se envía al registrarse y alerta a Operaciones; salida y entrega, al terminar de subir su evidencia. |
+| RB-10 | Cada transición registra estado anterior/nuevo, actor, hora y origen. |
+| RB-11 | Reintentos no duplican viajes, archivos, eventos ni mensajes (idempotencia). |
+| RB-13 | Fechas en UTC; se muestran en la zona configurada (America/Santiago). |
+| RB-18 | Se registra el nombre de quien firma; si no hay firma, incidente + excepción autorizada. |
+
+## Incidencias y excepciones
+
+- **Incidencia**: hecho registrado durante el viaje (p. ej. daño, responsable ausente). Puede ser requisito para pasar a `no_entregado`.
+- **Excepción**: autorización de Operaciones para saltarse una regla (p. ej. entregar sin documento firmado). Queda auditada (autor, motivo, fecha) en `trip_exceptions`.
+
+## Cierre
+
+Operaciones revisa la evidencia de un viaje `entregado` y lo pasa a `cerrado`. Puede solicitar una nueva foto; la original no se borra (se agrega una nueva fila en `evidence`).
+
+## Notas para agentes
+
+- Centralizar la definición de transiciones válidas en un único lugar (p. ej. un mapa `from → [to...]`) reutilizado por la Edge Function y los tests.
+- El `code` del viaje (p. ej. `V-0231`) se genera al crear el viaje; definir una secuencia o patrón estable.
+- Los avisos se disparan desde las transiciones correspondientes (ver `NOTIFICATIONS.md`), nunca desde el cliente.

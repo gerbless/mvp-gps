@@ -1,0 +1,83 @@
+# Entorno, configuración y despliegue — LogiTrack MVP
+
+Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
+
+## Requisitos
+
+- Node.js 20+
+- pnpm 9+
+- Docker (para Supabase local)
+- Supabase CLI
+- Cuentas: Supabase, Vercel, Twilio, Resend, Mapbox
+
+## Variables de entorno
+
+Definir en `.env.local` (local) y en Vercel (producción). Nunca commitear valores reales; mantener `.env.example` actualizado.
+
+| Variable | Dónde se usa | Descripción |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | cliente + servidor | URL del proyecto Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | cliente | Anon key (sujeta a RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Edge Functions / servidor | Service role (omite RLS — **solo server-side**) |
+| `SUPABASE_DB_URL` | migraciones/CI | Cadena de conexión para CLI |
+| `TWILIO_ACCOUNT_SID` | Edge Function | Twilio |
+| `TWILIO_AUTH_TOKEN` | Edge Function | Twilio |
+| `TWILIO_WHATSAPP_FROM` | Edge Function | Remitente WhatsApp aprobado |
+| `RESEND_API_KEY` | Edge Function | Resend |
+| `RESEND_FROM_EMAIL` | Edge Function | Remitente de correo |
+| `NEXT_PUBLIC_MAPBOX_TOKEN` | cliente | Token público de Mapbox |
+| `EVIDENCE_LINK_SECRET` | Edge Function | Secreto para firmar/hashear tokens de enlace |
+| `APP_BASE_URL` | Edge Function | Base para construir enlaces (p. ej. subdominio Vercel) |
+
+Regla: todo lo que empieza con `NEXT_PUBLIC_` es visible en el navegador; **nunca** poner secretos ahí. La `service_role` key y los tokens de terceros solo viven en Edge Functions / entorno de servidor.
+
+## Setup local
+
+```bash
+pnpm install
+cp .env.example .env.local        # completar
+supabase start                    # Postgres, Auth, Storage locales
+supabase db reset                 # aplica supabase/migrations + supabase/seed.sql
+pnpm dev
+```
+
+`supabase start` imprime las credenciales locales (URL, anon key, service role). Usarlas en `.env.local` para desarrollo.
+
+## Migraciones
+
+- Viven en `supabase/migrations/`, versionadas y en orden.
+- Crear una nueva: `supabase migration new <nombre>`.
+- Aplicar en remoto: `supabase db push`.
+- `supabase db reset` reconstruye la base local desde cero (migraciones + seed). Útil para probar que las migraciones son reproducibles.
+
+## Edge Functions
+
+- Viven en `supabase/functions/<nombre>/index.ts`.
+- Desarrollo: `supabase functions serve`.
+- Despliegue: `supabase functions deploy <nombre>`.
+- Secretos: `supabase secrets set KEY=valor` (no usar `.env` del frontend para secretos de funciones).
+
+## Storage
+
+- Crear buckets privados para evidencia (p. ej. `evidence`). Ver `EVIDENCE_AND_STORAGE.md`.
+- Políticas de acceso por RLS de Storage; nada público por defecto.
+
+## Despliegue (Vercel)
+
+1. Conectar el repositorio a Vercel.
+2. Configurar las variables de entorno de producción.
+3. Deploy automático en cada push a la rama principal.
+4. Subdominio del MVP: `logitrack-mvp.vercel.app`.
+
+Las Edge Functions y la base se despliegan en Supabase (no en Vercel). El frontend en Vercel apunta al proyecto Supabase de producción vía variables de entorno.
+
+## CI mínimo
+
+- Correr `lint` y `build` en cada PR.
+- Opcional: validar que las migraciones aplican sobre una base limpia.
+
+## Trámites con plazo (iniciar en la semana 1)
+
+- **Twilio + Meta**: verificación de número y **aprobación de plantillas de WhatsApp** (tarda días). Mientras tanto, usar el **sandbox de Twilio** para desarrollo.
+- **Mapbox**: crear token público.
+- **Resend**: para el demo basta el dominio de pruebas; para el piloto, verificar dominio propio (SPF/DKIM).
