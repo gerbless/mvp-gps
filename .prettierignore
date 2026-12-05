@@ -1,0 +1,9 @@
+.next
+node_modules
+pnpm-lock.yaml
+pnpm-workspace.yaml
+supabase
+openspec
+.claude
+logitrack_docs
+*.md
