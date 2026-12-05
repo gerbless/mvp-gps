@@ -1,0 +1,289 @@
+# Modelo de datos — LogiTrack MVP
+
+Cubre la épica **E3 (Modelo de datos y RLS)** y es referencia para E4–E10.
+
+Convenciones:
+- Claves primarias `uuid` (`gen_random_uuid()`).
+- Timestamps en **UTC** (`timestamptz`), columna `created_at` por defecto `now()`.
+- Tablas de eventos **append-only** (sin update/delete por usuarios).
+- `client_id` presente en toda tabla con datos de un cliente, para aislamiento por RLS.
+- El SQL de abajo es **referencia**; la implementación real son migraciones en `supabase/migrations/`.
+
+## Diagrama entidad-relación (resumen)
+
+```mermaid
+erDiagram
+    clients ||--o{ sites : tiene
+    clients ||--o{ profiles : "usuarios cliente"
+    clients ||--o{ transport_requests : solicita
+    transport_requests ||--o{ request_contacts : contactos
+    transport_requests ||--o{ trips : genera
+    profiles ||--o{ drivers : "es conductor"
+    drivers ||--o| vehicles : "vehículo asignado"
+    trips ||--o{ trip_events : historial
+    trips ||--o{ evidence : evidencia
+    trips ||--o{ incidents : incidencias
+    trips ||--o{ trip_exceptions : excepciones
+    trips ||--o{ evidence_links : enlaces
+    trips ||--o{ notifications : avisos
+    trips ||--o{ trip_positions : posiciones
+    warehouse_entries ||--o{ warehouse_entry_events : eventos
+    warehouse_entries ||--o| warehouse_dispatches : despacho
+```
+
+## Tablas
+
+### Identidad y acceso
+
+```sql
+-- Roles del sistema
+create type user_role as enum ('operaciones', 'cliente', 'conductor');
+
+create table clients (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  rut text,
+  created_at timestamptz not null default now()
+);
+
+create table profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null,
+  phone text,
+  role user_role not null,
+  client_id uuid references clients(id),   -- solo para rol 'cliente'
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table sites (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references clients(id),
+  name text not null,
+  address text,
+  lat double precision,
+  lng double precision,
+  created_at timestamptz not null default now()
+);
+```
+
+### Flota
+
+```sql
+create type vehicle_kind as enum ('camion', 'tracto', 'semirremolque');
+
+create table vehicles (
+  id uuid primary key default gen_random_uuid(),
+  plate text not null unique,
+  kind vehicle_kind not null default 'camion',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table drivers (
+  id uuid primary key references profiles(id) on delete cascade,
+  assigned_vehicle_id uuid references vehicles(id),
+  created_at timestamptz not null default now()
+);
+```
+
+### Solicitudes
+
+```sql
+create type request_status as enum
+  ('enviada', 'aprobada', 'rechazada', 'en_ejecucion', 'completada', 'cancelada');
+
+create table transport_requests (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references clients(id),
+  created_by uuid not null references profiles(id),
+  origin_site_id uuid references sites(id),
+  origin_address text,
+  destination_site_id uuid references sites(id),
+  destination_address text,
+  pickup_at timestamptz not null,
+  cargo_description text not null,
+  status request_status not null default 'enviada',
+  reject_reason text,
+  created_at timestamptz not null default now()
+);
+
+create type contact_role as enum ('responsable_origen', 'responsable_destino', 'aviso');
+
+create table request_contacts (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references transport_requests(id) on delete cascade,
+  role contact_role not null,
+  name text not null,
+  phone text not null
+);
+```
+
+### Viajes
+
+```sql
+create type trip_status as enum
+  ('pendiente', 'asignado', 'aceptado', 'en_origen', 'en_transito',
+   'en_destino', 'entregado', 'cerrado', 'rechazado', 'cancelado', 'no_entregado');
+
+create table trips (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references transport_requests(id),
+  client_id uuid not null references clients(id),   -- denormalizado para RLS
+  code text not null unique,                         -- p.ej. V-0231
+  status trip_status not null default 'pendiente',
+  driver_id uuid references drivers(id),
+  vehicle_id uuid references vehicles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- Append-only: historial de transiciones
+create table trip_events (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  from_status trip_status,
+  to_status trip_status not null,
+  actor_id uuid references profiles(id),
+  source text,                                       -- 'web' | 'app' | 'system'
+  created_at timestamptz not null default now()
+);
+
+create table incidents (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  type text not null,
+  description text,
+  created_by uuid references profiles(id),
+  created_at timestamptz not null default now()
+);
+
+create table trip_exceptions (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  reason text not null,
+  authorized_by uuid not null references profiles(id),
+  created_at timestamptz not null default now()
+);
+```
+
+### Evidencia, enlaces y notificaciones
+
+```sql
+create type evidence_stage as enum ('salida', 'llegada', 'entrega', 'ruta');
+create type evidence_kind  as enum ('foto', 'video', 'documento');
+
+-- Append-only
+create table evidence (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  stage evidence_stage not null,
+  kind evidence_kind not null,
+  storage_path text not null,
+  signer_name text,                 -- solo para documento de entrega
+  created_by uuid references profiles(id),
+  created_at timestamptz not null default now()
+);
+
+create table evidence_links (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  token_hash text not null,         -- se guarda el hash, no el token
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table link_accesses (
+  id uuid primary key default gen_random_uuid(),
+  link_id uuid not null references evidence_links(id),
+  accessed_at timestamptz not null default now()
+);
+
+create type notify_channel as enum ('whatsapp', 'email');
+create type notify_event   as enum ('salida', 'llegada', 'entrega', 'bodega_alerta');
+create type notify_status   as enum ('pendiente', 'enviado', 'fallido');
+
+create table notifications (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid references trips(id),
+  channel notify_channel not null,
+  event notify_event not null,
+  recipient text not null,
+  status notify_status not null default 'pendiente',
+  dedupe_key text unique,           -- idempotencia
+  created_at timestamptz not null default now()
+);
+
+create table notification_attempts (
+  id uuid primary key default gen_random_uuid(),
+  notification_id uuid not null references notifications(id),
+  status notify_status not null,
+  error text,
+  attempted_at timestamptz not null default now()
+);
+```
+
+### Bodega
+
+```sql
+create type warehouse_source as enum ('viaje', 'tercero');
+create type warehouse_status as enum ('en_stock', 'despachado', 'resuelto');
+
+create table warehouse_entries (
+  id uuid primary key default gen_random_uuid(),
+  source warehouse_source not null,
+  trip_id uuid references trips(id),          -- si source = viaje
+  owner_name text not null,                    -- dueño de la carga
+  owner_client_id uuid references clients(id), -- si aplica
+  description text,
+  entered_at timestamptz not null default now(),
+  threshold_days int not null default 7,       -- umbral de permanencia
+  status warehouse_status not null default 'en_stock',
+  created_at timestamptz not null default now()
+);
+
+create table warehouse_entry_events (
+  id uuid primary key default gen_random_uuid(),
+  entry_id uuid not null references warehouse_entries(id),
+  type text not null,
+  created_at timestamptz not null default now()
+);
+
+create table warehouse_dispatches (
+  id uuid primary key default gen_random_uuid(),
+  entry_id uuid not null references warehouse_entries(id),
+  dispatch_trip_id uuid not null references trips(id),
+  created_at timestamptz not null default now()
+);
+```
+
+### Posiciones (mapa, sin GPS real en el MVP)
+
+```sql
+create table trip_positions (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  lat double precision not null,
+  lng double precision not null,
+  recorded_at timestamptz not null default now(),
+  source text not null default 'manual'       -- 'manual' | 'seed' | (futuro) 'gps'
+);
+```
+
+## Row Level Security
+
+Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
+- **operaciones**: acceso completo.
+- **cliente**: solo filas con su `client_id`.
+- **conductor**: solo viajes donde es el conductor asignado, y la evidencia/eventos de esos viajes.
+- **enlace público de evidencia**: no usa sesión; se resuelve por función acotada que recibe el hash del token.
+
+## Invariantes aplicadas por triggers/funciones
+
+- Transiciones de `trips.status` validadas contra la máquina de estados (`TRIP_LIFECYCLE.md`).
+- No se marca `en_transito` sin evidencia mínima de salida.
+- No se marca `entregado` sin evidencia de entrega (documento + nombre del firmante), salvo excepción autorizada.
+- `trip_events`, `evidence`, `warehouse_entry_events` son append-only.
+- `updated_at` de `trips` se actualiza por trigger.
+- Idempotencia de notificaciones vía `dedupe_key`.
