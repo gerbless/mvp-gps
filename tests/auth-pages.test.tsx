@@ -73,30 +73,35 @@ describe("login page", () => {
   });
 });
 
+const withoutRole = () => {
+  signedIn();
+  maybeSingle.mockResolvedValue({ data: null, error: null, status: 200 });
+};
+
 describe("home page", () => {
-  it("offers onboarding to operations", async () => {
-    signedIn();
-
-    const html = await render(Home(params({})));
-
-    expect(html).toContain('href="/ops/users/new"');
-  });
-
   it.each([
-    { role: "cliente", active: true },
-    { role: "conductor", active: true },
-    { role: "operaciones", active: false },
-  ])("does not offer onboarding to %j", async (profile) => {
+    ["operaciones", "/ops"],
+    ["cliente", "/cliente"],
+    ["conductor", "/conductor"],
+  ])("sends %s to its area", async (role, path) => {
     signedIn();
     maybeSingle.mockResolvedValue({
-      data: { full_name: "Ana", client_id: null, ...profile },
+      data: { full_name: "Ana", role, client_id: null, active: true },
       error: null,
       status: 200,
     });
 
-    const html = await render(Home(params({})));
+    await expect(Home(params({}))).rejects.toThrow(new RegExp(`^redirect:${path}$`));
+  });
 
-    expect(html).not.toContain("/ops/users/new");
+  it.each<[Record<string, string>, string]>([
+    [{ notice: "password" }, "/ops?notice=password"],
+    [{ error: "signout" }, "/ops?error=signout"],
+    [{ error: "other", notice: "other", next: "https://example.org" }, "/ops"],
+  ])("carries only the known notices along (%j)", async (values, target) => {
+    signedIn();
+
+    await expect(Home(params(values))).rejects.toMatchObject({ message: `redirect:${target}` });
   });
 
   it("offers to log in without a session", async () => {
@@ -109,17 +114,16 @@ describe("home page", () => {
   });
 
   it("shows the session and offers to close it", async () => {
-    signedIn();
+    withoutRole();
 
     const html = await render(Home(params({})));
 
     expect(html).toContain("ana@example.com");
     expect(html).toContain("Cerrar sesión");
-    expect(html).not.toContain('role="alert"');
   });
 
   it("says when closing the session failed", async () => {
-    signedIn();
+    withoutRole();
 
     const html = await render(Home(params({ error: "signout" })));
 
@@ -163,14 +167,6 @@ describe("home page for a signed-in person", () => {
     maybeSingle.mockResolvedValue(result);
     return render(Home(params({})));
   };
-
-  it("shows the name and role", async () => {
-    const html = await home({ data: row, error: null, status: 200 });
-
-    expect(html).toContain("Ana Pérez");
-    expect(html).toContain("Cliente");
-    expect(html).not.toContain('role="alert"');
-  });
 
   it.each([
     [{ data: null, error: null, status: 200 }, "Tu cuenta aún no tiene un rol asignado."],
@@ -242,14 +238,14 @@ describe("change password page", () => {
 });
 
 describe("password change from the home page", () => {
-  it("links to the screen when signed in", async () => {
-    signedIn();
+  it("links to the screen when signed in without a role", async () => {
+    withoutRole();
 
     expect(await render(Home(params({})))).toContain('href="/auth/change-password"');
   });
 
   it("confirms the change", async () => {
-    signedIn();
+    withoutRole();
 
     const html = await render(Home(params({ notice: "password" })));
 

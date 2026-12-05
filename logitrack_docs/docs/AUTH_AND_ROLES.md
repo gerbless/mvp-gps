@@ -18,7 +18,8 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 | `/auth/confirm` | Valida el `token_hash` de la invitación y crea la sesión |
 | `/auth/set-password` | La persona invitada crea su contraseña (mínimo 8 caracteres) |
 | `/auth/change-password` | Cambia la contraseña de una cuenta activa pidiendo la actual |
-| `/` | Muestra la sesión actual y permite cerrarla |
+| `/` | Lleva a cada persona con perfil activo a su área; sin sesión o sin rol vigente muestra el estado |
+| `/ops`, `/cliente`, `/conductor` | Inicio y navegación de cada rol (MVP-21) |
 | `/ops/users/new` | Operaciones da de alta un usuario y envía la invitación (MVP-20) |
 
 - La lógica vive en `lib/auth/`; la plantilla del correo, en `supabase/templates/invite.html`.
@@ -27,7 +28,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Un fallo del servicio no se informa como credenciales o enlace inválidos: se pide reintentar.
 - Cada fallo del servicio queda en el log del servidor como `Auth service failure`, solo con la operación, el nombre y el estado del error.
 - Un enlace inválido, vencido o usado lleva a `/login` con un aviso. El enlace es de un solo uso: un filtro de correo que lo abra antes que la persona lo deja usado.
-- Pendiente: renovación de sesión en el servidor (MVP-23), guardas por rol (MVP-21) y SMTP propio (MVP-68).
+- Pendiente: renovación de sesión en el servidor (MVP-23) y SMTP propio (MVP-68).
 
 ## Alta de usuarios (MVP-20)
 
@@ -109,8 +110,10 @@ select id, 'Nombre Apellido', 'operaciones' from auth.users where email = 'perso
 
 ## Guardas en el frontend
 
-- Middleware de Next.js redirige a login si no hay sesión.
-- Cada grupo de rutas (`/ops`, `/cliente`, `/conductor`) valida el rol; un usuario fuera de su rol es redirigido.
+- Cada página de un área (`/ops`, `/cliente`, `/conductor`) llama a `requireRole` (`lib/auth/guard.ts`): sin sesión lleva a `/login`; con otro rol, sin perfil o desactivada, a `/`; si el servicio falla, pide recargar sin redirigir.
+- El layout del área pinta la navegación y usa la misma guarda, pero no la reemplaza: los layouts no se vuelven a ejecutar al navegar. `tests/role-areas.test.tsx` falla si una página de un área queda sin guarda.
+- La navegación de cada rol está en `lib/auth/areas.ts` y lista solo pantallas que existen.
+- No hay `proxy.ts` todavía; la renovación de sesión en el servidor se aborda en MVP-23.
 - El frontend es una capa de UX, **no** la de seguridad: la autorización real la da RLS.
 
 ## Row Level Security (patrón)
