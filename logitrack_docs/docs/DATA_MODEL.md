@@ -45,6 +45,9 @@ create table clients (
   rut text,
   created_at timestamptz not null default now()
 );
+-- El nombre de la organización no se repite (MVP-20).
+-- organization_key: minúsculas y espaciado normalizado
+create unique index clients_name_unique on clients (organization_key(name));
 
 create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,

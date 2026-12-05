@@ -19,6 +19,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 | `/auth/set-password` | La persona invitada crea su contraseña (mínimo 8 caracteres) |
 | `/auth/change-password` | Cambia la contraseña de una cuenta activa pidiendo la actual |
 | `/` | Muestra la sesión actual y permite cerrarla |
+| `/ops/users/new` | Operaciones da de alta un usuario y envía la invitación (MVP-20) |
 
 - La lógica vive en `lib/auth/`; la plantilla del correo, en `supabase/templates/invite.html`.
 - El autorregistro está desactivado (`auth.enable_signup = false`).
@@ -26,7 +27,22 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Un fallo del servicio no se informa como credenciales o enlace inválidos: se pide reintentar.
 - Cada fallo del servicio queda en el log del servidor como `Auth service failure`, solo con la operación, el nombre y el estado del error.
 - Un enlace inválido, vencido o usado lleva a `/login` con un aviso. El enlace es de un solo uso: un filtro de correo que lo abra antes que la persona lo deja usado.
-- Pendiente: renovación de sesión en el servidor (MVP-23), guardas por rol (MVP-21), alta de usuarios desde la aplicación (MVP-20) y SMTP propio (MVP-68).
+- Pendiente: renovación de sesión en el servidor (MVP-23), guardas por rol (MVP-21) y SMTP propio (MVP-68).
+
+## Alta de usuarios (MVP-20)
+
+La pantalla `/ops/users/new` envía los datos a la Edge Function `onboard-user` (`supabase/functions/onboard-user/`), que es la única que decide:
+
+1. Exige la sesión de un perfil `operaciones` activo.
+2. Valida los datos: email, nombre y rol; para `cliente`, una organización existente o el nombre de una nueva (RUT opcional); para `conductor`, teléfono en formato internacional (`+56912345678`).
+3. Rechaza el email que ya tiene cuenta (`account_id`). Es necesario comprobarlo antes: Auth, al invitar una cuenta pendiente, devuelve esa misma cuenta.
+4. Envía la invitación y llama a `onboard_user_records`, que crea organización, perfil y conductor en una transacción.
+5. Si ese paso falla, o la invitación no da una respuesta clara pero la cuenta existe, la descarta con `discard_account`. Esa función comprueba y elimina en una sola operación, con el mismo bloqueo por cuenta que el guardado, así que nunca elimina una cuenta con perfil. Además, solo la elimina la petición que la creó (`onboarding_request` en los metadatos de la invitación).
+
+- Las funciones SQL `account_id`, `discard_account`, `organization_name_taken` y `onboard_user_records` solo las puede ejecutar `service_role`.
+- El nombre de una organización es único sin distinguir mayúsculas ni espaciado (`organization_key`, índice `clients_name_unique`).
+- Si el descarte falla (`discard-account` o `undo-invitation`), la pantalla avisa un alta incompleta y la función registra `Onboarding failure`. También puede quedar una cuenta sin perfil si la función se interrumpe después de invitar (MVP-69).
+- Reenviar invitaciones, listar, editar o desactivar usuarios todavía no está disponible.
 
 ## Roles
 
@@ -44,7 +60,7 @@ El rol y el `client_id` viven en `profiles`. Una persona puede, en teoría, tene
 
 - `client_id` es obligatorio para el rol `cliente` y está prohibido en los demás (restricción `profiles_client_matches_role`).
 - Un perfil con `active = false` no tiene rol: `app_role()` y `app_client_id()` devuelven nulo. La persona solo puede leer su propio perfil.
-- No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta conjunta de cuenta y perfil es MVP-20; la garantía se revisa en MVP-69.
+- No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta desde la aplicación crea cuenta y perfil juntos (MVP-20); las cuentas creadas desde el panel siguen sin perfil (MVP-69).
 - La aplicación lee el perfil con `readProfile` (`lib/auth/profile.ts`) y la sesión de la persona.
 
 - `trip_has_exception()` solo responde a `operaciones` y al servidor; `anon` no puede ejecutarla. `app_is_trip_driver()` exige un conductor activo. Las transiciones de un conductor deben ejecutarse en una Edge Function como `service_role`: con su propia sesión, las excepciones autorizadas no cuentan.
