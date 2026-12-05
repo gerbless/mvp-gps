@@ -7,8 +7,8 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - **Supabase Auth** con email + contraseña.
 - **Sin autorregistro abierto**: los usuarios se crean por invitación desde Operaciones.
 - Al dar de alta un usuario, Supabase Auth envía una invitación y la persona define su contraseña.
-- Sesión con JWT; manejo de sesión/renovación en cliente y servidor (Next.js middleware + helpers de Supabase).
-- Cierre de sesión limpia el token.
+- Sesión con JWT en cookies; el servidor la renueva en `proxy.ts` (MVP-23).
+- Cerrar sesión termina la sesión de ese dispositivo.
 
 ### Flujo implementado (MVP-18)
 
@@ -29,7 +29,17 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Un fallo del servicio no se informa como credenciales o enlace inválidos: se pide reintentar.
 - Cada fallo del servicio queda en el log del servidor como `Auth service failure`, solo con la operación, el nombre y el estado del error.
 - Un enlace inválido, vencido o usado lleva a `/login` con un aviso. El enlace es de un solo uso: un filtro de correo que lo abra antes que la persona lo deja usado.
-- Pendiente: renovación de sesión en el servidor (MVP-23) y SMTP propio (MVP-68).
+- Pendiente: SMTP propio (MVP-68).
+
+## Manejo de la sesión (MVP-23)
+
+- `proxy.ts` (`lib/supabase/proxy.ts`) renueva la sesión antes de cada página y guarda las cookies nuevas, con cabeceras que impiden almacenar la respuesta. Solo renueva: no decide accesos.
+- No consulta a Auth si la petición no trae sesión, y no se ejecuta en `/auth/confirm` ni en archivos estáticos.
+- Una sesión que Auth rechaza con un código propio se elimina de las cookies; una página protegida lleva a `/login?error=expired`.
+- Ante una falla (red, solicitudes concurrentes, límite, error del servidor, respuesta sin código o más de 5 s sin respuesta completa) las cookies se conservan. El proxy hace un solo intento. Las acciones enviadas siguen la misma regla (`lib/supabase/server.ts`); solo «Cerrar sesión» quita la sesión de todas formas.
+- «Cerrar sesión» usa el alcance `local`: las demás sesiones de la persona siguen abiertas. Si Auth no responde, el dispositivo queda sin sesión y `/login` avisa que no se pudo confirmar.
+- Quien pierda un dispositivo debe cambiar la contraseña (revoca las demás sesiones) o pedir que desactiven la cuenta (MVP-70).
+- No hay cliente de Supabase en el navegador renovando la sesión, ni límites de duración o inactividad.
 
 ## Alta de usuarios (MVP-20)
 
@@ -123,7 +133,7 @@ select id, 'Nombre Apellido', 'operaciones' from auth.users where email = 'perso
 - Cada página de un área (`/ops`, `/cliente`, `/conductor`) llama a `requireRole` (`lib/auth/guard.ts`): sin sesión lleva a `/login`; con otro rol, sin perfil o desactivada, a `/`; si el servicio falla, pide recargar sin redirigir.
 - El layout del área pinta la navegación y usa la misma guarda, pero no la reemplaza: los layouts no se vuelven a ejecutar al navegar. `tests/role-areas.test.tsx` falla si una página de un área queda sin guarda.
 - La navegación de cada rol está en `lib/auth/areas.ts` y lista solo pantallas que existen.
-- No hay `proxy.ts` todavía; la renovación de sesión en el servidor se aborda en MVP-23.
+- `proxy.ts` solo renueva la sesión (MVP-23); no reemplaza ninguna guarda.
 - El frontend es una capa de UX, **no** la de seguridad: la autorización real la da RLS.
 
 ## Row Level Security (patrón)
