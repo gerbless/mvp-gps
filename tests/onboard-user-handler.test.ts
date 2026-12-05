@@ -9,10 +9,14 @@ function deps(overrides: Partial<OnboardDeps> = {}) {
     findAccount: vi.fn(async (): Promise<string | null> => null),
     organizationExists: vi.fn(async (id: string) => id === CLIENT_ID),
     organizationNameTaken: vi.fn(async () => false),
+    releaseAccount: vi.fn(
+      async (): Promise<"released" | "in_use" | "recent" | "activated" | "blocked"> => "in_use",
+    ),
     invite: vi.fn(async () => ({ status: "invited" as const, userId: "new-user" })),
     saveRecords: vi.fn(async () => "saved" as const),
     discardAccount: vi.fn(async (): Promise<"discarded" | "in_use" | "not_owned"> => "discarded"),
     log: vi.fn(),
+    logRelease: vi.fn(),
     ...overrides,
   };
 }
@@ -45,6 +49,7 @@ const requestOf = (d: ReturnType<typeof deps>) =>
   (d.invite as unknown as MockCalls).mock.calls[0][1];
 
 function expectNothingCreated(d: ReturnType<typeof deps>) {
+  expect(d.releaseAccount).not.toHaveBeenCalled();
   expect(d.invite).not.toHaveBeenCalled();
   expect(d.saveRecords).not.toHaveBeenCalled();
   expect(d.discardAccount).not.toHaveBeenCalled();
@@ -128,14 +133,17 @@ describe("validation", () => {
     expectNothingCreated(d);
   });
 
-  it("does not touch an email that already has an account", async () => {
+  it("does not touch an email whose account has a profile", async () => {
     const { status, body, d } = await run(
       operationsInput,
       deps({ findAccount: vi.fn(async () => "other-user") }),
     );
     expect([status, body]).toEqual([409, { error: "account_exists" }]);
     expect(d.findAccount).toHaveBeenCalledWith("ana@example.com");
-    expectNothingCreated(d);
+    expect(d.releaseAccount).toHaveBeenCalledWith("other-user");
+    expect(d.invite).not.toHaveBeenCalled();
+    expect(d.saveRecords).not.toHaveBeenCalled();
+    expect(d.discardAccount).not.toHaveBeenCalled();
   });
 });
 
@@ -375,4 +383,79 @@ describe("an invitation without a clear answer", () => {
       expect(d.log).toHaveBeenCalledWith("undo-invitation", expect.any(Error));
     },
   );
+});
+
+describe("an email that already has an account", () => {
+  const existing = (answer: "released" | "in_use" | "recent" | "activated" | "blocked") =>
+    deps({
+      findAccount: vi.fn(async () => "old-user"),
+      releaseAccount: vi.fn(async () => answer),
+    });
+
+  it("replaces an account that never got a profile and invites again with the role", async () => {
+    const { status, d } = await run(driverInput, existing("released"));
+
+    expect(status).toBe(201);
+    expect(d.releaseAccount).toHaveBeenCalledExactlyOnceWith("old-user");
+    expect(d.invite).toHaveBeenCalledOnce();
+    expect(d.saveRecords).toHaveBeenCalledWith(
+      "new-user",
+      expect.objectContaining({ role: "conductor" }),
+    );
+  });
+
+  it("records which account was removed and by which request, even if inviting fails", async () => {
+    const d = deps({
+      findAccount: vi.fn(async () => "old-user"),
+      releaseAccount: vi.fn(async () => "released" as const),
+      invite: vi.fn(async () => ({ status: "rate_limited" as const })),
+    });
+
+    const { status } = await run(operationsInput, d);
+
+    expect(status).toBe(429);
+    expect(d.logRelease).toHaveBeenCalledExactlyOnceWith("old-user", requestOf(d));
+  });
+
+  it.each([
+    ["in_use", "account_exists"],
+    ["recent", "account_exists"],
+    ["activated", "account_without_profile"],
+    ["blocked", "account_without_profile"],
+  ] as const)("leaves an account that is %s untouched", async (answer, error) => {
+    const { status, body, d } = await run(operationsInput, existing(answer));
+
+    expect([status, body]).toEqual([409, { error }]);
+    expect(d.invite).not.toHaveBeenCalled();
+    expect(d.saveRecords).not.toHaveBeenCalled();
+    expect(d.discardAccount).not.toHaveBeenCalled();
+    expect(d.logRelease).not.toHaveBeenCalled();
+  });
+
+  it("reports a service failure when the account cannot be checked", async () => {
+    const d = deps({
+      findAccount: vi.fn(async () => "old-user"),
+      releaseAccount: vi.fn(async () => {
+        throw new Error("down");
+      }),
+    });
+
+    const { status, body } = await run(operationsInput, d);
+
+    expect([status, body]).toEqual([503, { error: "unavailable" }]);
+    expect(d.invite).not.toHaveBeenCalled();
+    expect(d.log).toHaveBeenCalled();
+  });
+
+  it("does not replace anything when the new organization name is taken", async () => {
+    const d = deps({
+      findAccount: vi.fn(async () => "old-user"),
+      organizationNameTaken: vi.fn(async () => true),
+    });
+
+    const { status } = await run({ ...clientInput, clientId: "", clientName: "Taken" }, d);
+
+    expect(status).toBe(409);
+    expect(d.releaseAccount).not.toHaveBeenCalled();
+  });
 });

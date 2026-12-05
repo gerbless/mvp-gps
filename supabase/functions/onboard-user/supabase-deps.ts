@@ -66,6 +66,23 @@ export function createDeps(
       return data === true;
     },
 
+    async releaseAccount(userId) {
+      const { data, error } = await admin.rpc("release_orphan_account", { p_user_id: userId });
+      if (error) {
+        throw error;
+      }
+      if (
+        data !== "released" &&
+        data !== "in_use" &&
+        data !== "recent" &&
+        data !== "activated" &&
+        data !== "blocked"
+      ) {
+        throw new Error("unexpected release_orphan_account answer");
+      }
+      return data;
+    },
+
     async invite(email, requestId) {
       // Auth keeps this from the request that created the account.
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
@@ -123,6 +140,11 @@ export function createDeps(
         throw new Error("unexpected discard_account answer");
       }
       return data;
+    },
+
+    // Ids only, so a removed account can be traced without personal data.
+    logRelease(userId, requestId) {
+      console.info("Onboarding removed an account without profile", { userId, requestId });
     },
 
     // Messages are left out: they may carry personal data.

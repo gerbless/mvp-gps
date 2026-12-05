@@ -36,6 +36,10 @@ const INVALID_FIELDS = new Map([
 ]);
 const REFUSALS = new Map([
   ["account_exists", "Ya existe una cuenta con ese email. No se modificó nada."],
+  [
+    "account_without_profile",
+    "La cuenta ya existe sin perfil y no se puede reemplazar. Pide ayuda al equipo técnico.",
+  ],
   ["organization_exists", "Ya existe una organización con ese nombre. Elígela de la lista."],
   ["organization_missing", "La organización elegida ya no existe. Vuelve a cargar la página."],
   ["forbidden", "No tienes permiso para dar de alta usuarios."],

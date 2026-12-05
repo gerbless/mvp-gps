@@ -20,6 +20,7 @@ begin
   foreach signature in array array[
     'public.account_id(text)',
     'public.discard_account(uuid, text)',
+    'public.release_orphan_account(uuid)',
     'public.organization_name_taken(text)',
     'public.onboard_user_records(uuid, text, user_role, text, uuid, text, text)'
   ] loop
@@ -174,6 +175,58 @@ begin
   -- An account that is already gone counts as discarded.
   if discard_account('00000000-0000-0000-0000-000000000205', 'mine') <> 'discarded' then
     raise exception 'missing account not reported as discarded';
+  end if;
+end $$;
+
+reset role;
+
+-- Accounts without a profile, as an invitation outside the application leaves them.
+insert into auth.users (id, email, created_at, email_confirmed_at, last_sign_in_at) values
+  ('00000000-0000-0000-0000-000000000211', 'orphan@onboarding.test', now() - interval '6 minutes', null, null),
+  ('00000000-0000-0000-0000-000000000212', 'recent@onboarding.test', now() - interval '4 minutes', null, null),
+  ('00000000-0000-0000-0000-000000000213', 'confirmed@onboarding.test', now() - interval '1 day', now(), null),
+  ('00000000-0000-0000-0000-000000000214', 'used@onboarding.test', now() - interval '1 day', null, now()),
+  ('00000000-0000-0000-0000-000000000215', 'undated@onboarding.test', null, null, null),
+  ('00000000-0000-0000-0000-000000000216', 'banned@onboarding.test', now() - interval '1 day', null, null),
+  ('00000000-0000-0000-0000-000000000217', 'unbanned@onboarding.test', now() - interval '1 day', null, null),
+  ('00000000-0000-0000-0000-000000000218', 'phone@onboarding.test', now() - interval '1 day', null, null);
+update auth.users set banned_until = now() + interval '1 day'
+where id = '00000000-0000-0000-0000-000000000216';
+update auth.users set banned_until = now() - interval '1 minute'
+where id = '00000000-0000-0000-0000-000000000217';
+update auth.users set phone_confirmed_at = now()
+where id = '00000000-0000-0000-0000-000000000218';
+
+set local role service_role;
+
+\echo 'only an old account that never got a profile nor was activated is released'
+do $$
+declare
+  item record;
+  answer text;
+begin
+  for item in select * from (values
+    ('00000000-0000-0000-0000-000000000201'::uuid, 'ops@onboarding.test', 'in_use'),
+    ('00000000-0000-0000-0000-000000000212', 'recent@onboarding.test', 'recent'),
+    ('00000000-0000-0000-0000-000000000213', 'confirmed@onboarding.test', 'activated'),
+    ('00000000-0000-0000-0000-000000000214', 'used@onboarding.test', 'activated'),
+    ('00000000-0000-0000-0000-000000000215', 'undated@onboarding.test', 'recent'),
+    ('00000000-0000-0000-0000-000000000216', 'banned@onboarding.test', 'blocked'),
+    ('00000000-0000-0000-0000-000000000217', 'unbanned@onboarding.test', 'released'),
+    ('00000000-0000-0000-0000-000000000218', 'phone@onboarding.test', 'activated'),
+    ('00000000-0000-0000-0000-000000000211', 'orphan@onboarding.test', 'released')
+  ) as cases(id, email, expected) loop
+    answer := release_orphan_account(item.id);
+    if answer <> item.expected then
+      raise exception '%: expected %, got %', item.email, item.expected, answer;
+    end if;
+    if (account_id(item.email) is null) <> (item.expected = 'released') then
+      raise exception '%: wrong account removal', item.email;
+    end if;
+  end loop;
+  -- An account that is already gone counts as released.
+  if release_orphan_account('00000000-0000-0000-0000-000000000211') <> 'released' then
+    raise exception 'missing account not reported as released';
   end if;
 end $$;
 

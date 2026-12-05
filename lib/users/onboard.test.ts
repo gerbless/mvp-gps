@@ -45,6 +45,18 @@ afterEach(() => {
 });
 
 describe("onboardUser", () => {
+  it("explains an account without a profile that cannot be replaced", async () => {
+    signedIn();
+    invoke.mockResolvedValue(refusal(409, { error: "account_without_profile" }));
+
+    const state = await onboardUser(previous, form());
+
+    expect(state.error).toBe(
+      "La cuenta ya existe sin perfil y no se puede reemplazar. Pide ayuda al equipo técnico.",
+    );
+    expect(state.values).toEqual(typed);
+  });
+
   it("sends a new organization to the function and confirms the invitation", async () => {
     signedIn();
     invoke.mockResolvedValue({ data: { ok: true }, error: null });
