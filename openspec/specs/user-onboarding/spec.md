@@ -1,0 +1,73 @@
+# user-onboarding Specification
+
+## Purpose
+Define cómo Operaciones da de alta usuarios: quién puede hacerlo, qué datos se exigen, la invitación y la creación del perfil, y qué ocurre cuando el alta falla.
+## Requirements
+### Requirement: Alta reservada a Operaciones
+El sistema SHALL permitir dar de alta usuarios solo a una persona con perfil activo de Operaciones, y MUST comprobarlo en el servidor.
+
+#### Scenario: Operaciones abre el alta
+- **WHEN** una persona activa de Operaciones inicia sesión
+- **THEN** la portada le ofrece el enlace al alta de usuarios
+
+#### Scenario: Otra persona intenta abrir la pantalla
+- **WHEN** una persona sin sesión, sin perfil, desactivada o con otro rol abre la pantalla de alta
+- **THEN** es enviada fuera de ella sin ver el formulario
+
+#### Scenario: Petición directa sin permiso
+- **WHEN** alguien sin ese permiso llama al servicio de alta sin pasar por la pantalla
+- **THEN** el servidor la rechaza sin crear cuentas ni datos
+
+### Requirement: Datos obligatorios
+El servidor MUST validar el alta antes de crear nada y la pantalla SHALL indicar qué dato corregir conservando lo escrito.
+
+#### Scenario: Faltan datos comunes
+- **WHEN** falta el email, el nombre o el rol, o el email no tiene formato válido
+- **THEN** no se crea nada y se indica el dato que falta o está mal
+
+#### Scenario: Cliente sin organización
+- **WHEN** se da de alta un Cliente sin elegir ni crear una organización
+- **THEN** no se crea nada y se pide la organización
+
+#### Scenario: Organización repetida
+- **WHEN** se intenta crear una organización cuyo nombre solo difiere de una existente en mayúsculas o espaciado
+- **THEN** no se envía la invitación ni se crea nada, y se pide elegir la existente
+
+#### Scenario: Conductor sin teléfono
+- **WHEN** se da de alta un Conductor sin teléfono o con un teléfono que no está en formato internacional
+- **THEN** no se crea nada y se pide el teléfono
+
+### Requirement: Alta con invitación y perfil
+Un alta aceptada SHALL crear la cuenta, su perfil con el rol elegido y enviar la invitación para que la persona cree su contraseña. Para un Conductor SHALL crear además su registro de conductor.
+
+#### Scenario: Alta completa
+- **WHEN** Operaciones envía un alta válida
+- **THEN** la persona recibe la invitación, y al crear su contraseña ve su nombre y rol
+
+#### Scenario: Email ya registrado
+- **WHEN** el email ya tiene una cuenta
+- **THEN** no se modifica nada y se informa que la cuenta ya existe
+
+### Requirement: Sin altas a medias
+El sistema MUST NOT dejar una cuenta sin perfil como resultado de un alta fallida desde la aplicación.
+
+#### Scenario: Falla la creación del perfil
+- **WHEN** la invitación se emite pero el perfil no puede crearse
+- **THEN** la cuenta recién creada se elimina, no queda organización nueva y se informa que se puede reintentar
+
+#### Scenario: Invitación sin respuesta clara
+- **WHEN** la invitación falla sin confirmar si la cuenta se creó
+- **THEN** una cuenta que haya quedado sin perfil se elimina, o se informa un alta incompleta si no se puede eliminar
+
+#### Scenario: Altas simultáneas del mismo email
+- **WHEN** un alta falla mientras otra del mismo email ya creó el perfil
+- **THEN** la cuenta y su perfil se conservan
+
+#### Scenario: Invitación fallida mientras otra crea la cuenta
+- **WHEN** la invitación de un alta falla y la cuenta del email fue creada por otra alta simultánea
+- **THEN** esa cuenta no se elimina y la otra alta puede completarse
+
+#### Scenario: Servicio no disponible
+- **WHEN** el alta no puede completarse por una falla del servicio
+- **THEN** la pantalla lo informa como falla del servicio y no como un dato incorrecto, y el servidor deja registro sin datos personales
+
