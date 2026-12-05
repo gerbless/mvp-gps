@@ -39,6 +39,7 @@ No hay un backend Node/Express separado: la lógica vive en Edge Functions y en 
 ```
 .
 ├── README.md
+├── AGENTS.md                  # Cómo trabajan los agentes y mapa a las épicas de Jira
 ├── docs/                      # Contexto de arquitectura para agentes (leer primero)
 │   ├── ARCHITECTURE.md        # Visión general y cómo encajan las piezas
 │   ├── ENVIRONMENT.md         # Variables de entorno, setup local, despliegue
@@ -49,8 +50,7 @@ No hay un backend Node/Express separado: la lógica vive en Edge Functions y en 
 │   ├── NOTIFICATIONS.md       # WhatsApp (Twilio), email (Resend), enlaces de evidencia
 │   ├── WAREHOUSE.md           # Módulo de bodega
 │   ├── MAP.md                 # Mapa (Mapbox) y visibilidad
-│   ├── CONVENTIONS.md         # Convenciones de código, estructura y Definition of Done
-│   └── AGENTS.md              # Cómo trabajan los agentes y mapa a las épicas de Jira
+│   └── CONVENTIONS.md         # Convenciones de código, estructura y Definition of Done
 ├── app/                       # Next.js App Router (rutas por rol)
 ├── components/                # Componentes de UI (shadcn/ui)
 ├── lib/                       # Clientes (Supabase, etc.), helpers, tipos
@@ -88,7 +88,7 @@ Detalle completo en [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md).
 
 ## Gestión del trabajo (Jira)
 
-El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](AGENTS.md).
+El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](../AGENTS.md).
 
 ---
 
