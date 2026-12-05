@@ -13,7 +13,7 @@
 
 - [x] 3.1 Documentar las reglas y cómo asignar el primer perfil de Operaciones
 - [x] 3.2 Verificar `db reset`, la prueba SQL, `lint`, `typecheck`, `test` y `build`
-- [ ] 3.3 Con autorización explícita, aplicar las migraciones al remoto y comprobarlas
+- [x] 3.3 Con autorización explícita, aplicar las migraciones al remoto y comprobarlas
 
 ## 4. Endurecimiento de permisos (prueba primero)
 
