@@ -287,6 +287,10 @@
         "invite": {
           "subject": "Te invitaron a LogiTrack",
           "content_path": "./supabase/templates/invite.html"
+        },
+        "recovery": {
+          "subject": "Crea tu contraseña de LogiTrack",
+          "content_path": "./supabase/templates/recovery.html"
         }
       },
 
@@ -468,6 +472,9 @@
   "functions": {
     // Only called with the session of a signed-in person.
     "onboard-user": {
+      "verify_jwt": true
+    },
+    "resend-invitation": {
       "verify_jwt": true
     }
   },

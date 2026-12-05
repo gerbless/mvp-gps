@@ -161,6 +161,10 @@ Los cambios en `supabase/config.jsonc` requieren `pnpm db:stop` y `pnpm db:start
 | Site URL | `https://logitrack-mvp.vercel.app` |
 | Plantilla "Invite user" (asunto) | `Te invitaron a LogiTrack` |
 | Plantilla "Invite user" (contenido) | `supabase/templates/invite.html` |
+| Plantilla "Reset password" (asunto) | `Crea tu contraseña de LogiTrack` |
+| Plantilla "Reset password" (contenido) | `supabase/templates/recovery.html` |
+
+La plantilla "Reset password" debe quedar configurada **antes** de desplegar `resend-invitation`: con la plantilla por defecto la función informa el envío, pero el enlace no permite crear la contraseña y la aplicación no puede detectarlo. Comprobarlo con un reenvío a una cuenta de prueba cuyo enlace ya se abrió: el correo debe apuntar a `/auth/confirm?...&type=recovery`.
 
 No ejecutar `supabase config push` sin revisar el diff: enviaría también los valores locales, como `site_url`.
 
@@ -185,7 +189,7 @@ El límite de envío de correos de Auth está en **100 por hora** (Authenticatio
 - Desarrollo: `pnpm db:start` sirve las funciones; tras crear una nueva hay que reiniciar (`pnpm db:stop` y `pnpm db:start`).
 - Despliegue: `pnpm exec supabase functions deploy <nombre>` (requiere `supabase login` y `supabase link`). Aplicar antes las migraciones que la función necesita.
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los entrega la plataforma: no se configuran.
-- Funciones actuales: `onboard-user` (alta de usuarios, MVP-20).
+- Funciones actuales: `onboard-user` (alta de usuarios, MVP-20) y `resend-invitation` (reenvío de acceso, MVP-70; reutiliza la comprobación de `onboard-user`).
 - Secretos: `supabase secrets set KEY=valor` (no usar `.env` del frontend para secretos de funciones).
 
 ## Storage
