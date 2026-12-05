@@ -13,4 +13,4 @@
 
 - [x] 3.1 Actualizar `AUTH_AND_ROLES.md`
 - [x] 3.2 Verificar `db reset`, pruebas SQL, `lint`, `typecheck`, `test`, `build` y el recorrido local con los tres roles
-- [ ] 3.3 Con autorización explícita, aplicar la migración al remoto antes de integrar y comprobar en producción
+- [x] 3.3 Con autorización explícita, aplicar la migración al remoto antes de integrar y comprobar en producción
