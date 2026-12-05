@@ -22,4 +22,14 @@ describe("Node.js requirement", () => {
 
     expect(minimumMajor(project)).toBeGreaterThanOrEqual(minimumMajor(supabase));
   });
+
+  it("pins the major version so deployments match development", () => {
+    expect(readJson("../package.json").engines.node).toBe("24.x");
+  });
+});
+
+describe("Vercel configuration", () => {
+  it("runs functions next to the database in São Paulo", () => {
+    expect(readJson("../vercel.json").regions).toEqual(["gru1"]);
+  });
 });

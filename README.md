@@ -82,7 +82,9 @@ pnpm db:reset                # aplica migrations/ + seed.sql
 pnpm dev                     # http://localhost:3000
 ```
 
-pnpm se habilita una sola vez con `corepack enable`. La app base solo necesita los pasos 1, 2 y 5.
+Requiere Node.js 24. pnpm se habilita una sola vez con `corepack enable`. La app base solo necesita los pasos 1, 2 y 5.
+
+Cada push a `main` despliega en Vercel (`https://logitrack-mvp.vercel.app`).
 
 Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm format:check`.
 

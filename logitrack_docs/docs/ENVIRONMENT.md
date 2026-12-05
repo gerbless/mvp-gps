@@ -4,7 +4,7 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 
 ## Requisitos
 
-- Node.js 22+
+- Node.js 24
 - pnpm 9+
 - Docker (para Supabase local)
 - Supabase CLI 3.5.0 (incluida como dependencia de desarrollo; usar `pnpm exec supabase`)
@@ -113,10 +113,28 @@ pnpm exec supabase migration list  # compara el historial local y remoto
 
 ## Despliegue (Vercel)
 
-1. Conectar el repositorio a Vercel.
-2. Configurar las variables de entorno de producción.
-3. Deploy automático en cada push a la rama principal.
-4. Subdominio del MVP: `logitrack-mvp.vercel.app`.
+| Dato | Valor |
+|---|---|
+| Equipo | `ger-bless-projects` |
+| Proyecto | `logitrack-mvp` |
+| Repositorio | `gerbless/mvp-gps` |
+| Rama de producción | `main` |
+| Región de funciones | `gru1` (São Paulo), definida en `vercel.json` |
+| URL de producción | `https://logitrack-mvp.vercel.app` |
+
+Cada push a `main` despliega en producción; las demás ramas generan despliegues de vista previa.
+
+Variables configuradas en Production y Preview:
+
+| Variable | Uso |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave publicable |
+| `ENABLE_EXPERIMENTAL_COREPACK` | Valor `1`: compila con la versión de pnpm de `packageManager` |
+
+`SUPABASE_SERVICE_ROLE_KEY` y las claves de terceros se agregan solo cuando exista código que las use. Los despliegues de vista previa usan el mismo proyecto Supabase que producción: revisarlo antes de cargar datos reales.
+
+Para revertir, restaurar un despliegue anterior en Vercel o revertir el commit.
 
 Las Edge Functions y la base se despliegan en Supabase (no en Vercel). El frontend en Vercel apunta al proyecto Supabase de producción vía variables de entorno.
 
