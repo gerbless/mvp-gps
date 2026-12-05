@@ -21,6 +21,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 | `/` | Lleva a cada persona con perfil activo a su área; sin sesión o sin rol vigente muestra el estado |
 | `/ops`, `/cliente`, `/conductor` | Inicio y navegación de cada rol (MVP-21) |
 | `/ops/users/new` | Operaciones da de alta un usuario y envía la invitación (MVP-20) |
+| `/ops/profile`, `/cliente/profile`, `/conductor/profile` | «Mi perfil»: datos propios y edición de nombre y teléfono (MVP-22) |
 
 - La lógica vive en `lib/auth/`; la plantilla del correo, en `supabase/templates/invite.html`.
 - El autorregistro está desactivado (`auth.enable_signup = false`).
@@ -44,6 +45,15 @@ La pantalla `/ops/users/new` envía los datos a la Edge Function `onboard-user` 
 - El nombre de una organización es único sin distinguir mayúsculas ni espaciado (`organization_key`, índice `clients_name_unique`).
 - Si el descarte falla (`discard-account` o `undo-invitation`), la pantalla avisa un alta incompleta y la función registra `Onboarding failure`. También puede quedar una cuenta sin perfil si la función se interrumpe después de invitar (MVP-69).
 - Reenviar invitaciones, listar, editar o desactivar usuarios todavía no está disponible.
+
+## Perfil propio (MVP-22)
+
+- Cada persona ve nombre, email, rol, teléfono y su estado; el cliente, además, su organización; el conductor, su vehículo asignado (solo lectura; se asigna con MVP-32).
+- Solo se editan nombre y teléfono, mediante la función `update_own_profile`, que actúa sobre `auth.uid()` con perfil activo y valida los datos. No hay política de actualización propia: permitiría cambiar cualquier columna, incluido el rol.
+- Códigos de rechazo: `LT101` nombre inválido, `LT102` conductor sin teléfono, `LT103` formato de teléfono, `42501` sin perfil activo.
+- La regla del teléfono está en la base y en `onboard-user`; `lib/users/profile.test.ts` falla si dejan de coincidir.
+- `profiles.phone_verified_at` queda preparada para la verificación por WhatsApp (MVP-71). Cualquier cambio de teléfono la borra y los roles `anon` y `authenticated` no pueden ponerla; solo el servidor.
+- La migración `20261205180000_own_profile.sql` debe estar aplicada en el proyecto antes de desplegar la aplicación.
 
 ## Roles
 

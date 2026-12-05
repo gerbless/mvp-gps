@@ -10,6 +10,7 @@ function area(home: string, label: string, own: Area["links"] = []): Area {
     links: [
       { href: home, label: "Inicio" },
       ...own,
+      { href: `${home}/profile`, label: "Mi perfil" },
       { href: "/auth/change-password", label: "Cambiar contraseña" },
     ],
   };

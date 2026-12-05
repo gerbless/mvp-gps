@@ -21,6 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/auth/actions", () => ({ signOut: vi.fn() }));
 vi.mock("@/lib/users/onboard", () => ({ onboardUser: vi.fn() }));
+vi.mock("@/lib/users/profile", () => ({ updateProfile: vi.fn() }));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
@@ -61,21 +62,21 @@ const areas = [
     label: "Operaciones",
     layout: OpsLayout,
     home: OpsHome,
-    destinations: ["/ops", "/ops/users/new", "/auth/change-password"],
+    destinations: ["/ops", "/ops/users/new", "/ops/profile", "/auth/change-password"],
   },
   {
     role: "cliente" as const,
     label: "Cliente",
     layout: ClientLayout,
     home: ClientHome,
-    destinations: ["/cliente", "/auth/change-password"],
+    destinations: ["/cliente", "/cliente/profile", "/auth/change-password"],
   },
   {
     role: "conductor" as const,
     label: "Conductor",
     layout: DriverLayout,
     home: DriverHome,
-    destinations: ["/conductor", "/auth/change-password"],
+    destinations: ["/conductor", "/conductor/profile", "/auth/change-password"],
   },
 ];
 
