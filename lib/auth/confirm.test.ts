@@ -19,6 +19,17 @@ const UNAVAILABLE = "redirect:/login?error=unavailable";
 afterEach(() => vi.resetAllMocks());
 
 describe("confirmInvitation", () => {
+  it("logs a thrown failure without its message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    verifyOtp.mockRejectedValue(new TypeError("ana@example.com"));
+
+    await expect(open("?token_hash=abc&type=invite")).rejects.toThrow(UNAVAILABLE);
+    expect(log.mock.calls).toEqual([
+      ["Auth service failure", { operation: "confirm-invitation", name: "TypeError" }],
+    ]);
+    log.mockRestore();
+  });
+
   it("verifies a valid invitation and asks for a password", async () => {
     verifyOtp.mockResolvedValue({ error: null });
 

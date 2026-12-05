@@ -52,6 +52,10 @@ La persona invitada SHALL poder crear su contraseña a partir del enlace del cor
 - **WHEN** alguien sin sesión abre la pantalla para crear contraseña
 - **THEN** se le redirige a `/login`
 
+#### Scenario: Sesión que ya no es reciente
+- **WHEN** Supabase exige un inicio de sesión reciente para crear la contraseña
+- **THEN** se explica que la contraseña no cambió y se indica pedir ayuda a Operaciones
+
 ### Requirement: Cambio de contraseña protegido
 Supabase Auth MUST NOT cambiar la contraseña desde una sesión iniciada con contraseña sin recibir la contraseña actual.
 
@@ -96,6 +100,17 @@ La aplicación MUST NOT presentar un fallo del servicio como un error de los dat
 #### Scenario: Cierre de sesión fallido
 - **WHEN** Supabase no logra cerrar la sesión
 - **THEN** se avisa que la sesión no se cerró
+
+#### Scenario: Portada sin servicio
+- **WHEN** la portada no puede leer el usuario por un fallo del servicio
+- **THEN** avisa el fallo, mantiene la opción de cerrar sesión y no ofrece iniciar sesión
+
+### Requirement: Registro de fallos del servicio
+La aplicación SHALL registrar en el servidor cada fallo del servicio de autenticación con la operación, el nombre y el estado del error, y MUST NOT incluir datos personales.
+
+#### Scenario: Fallo registrado
+- **WHEN** Supabase no responde, falla o limita las solicitudes
+- **THEN** queda un registro con la operación, el nombre y el estado
 
 ### Requirement: Redirecciones seguras
 La confirmación del enlace MUST NOT redirigir fuera de la aplicación.

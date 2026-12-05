@@ -5,7 +5,7 @@ const NOTICES = new Map([
   ["invite", "El enlace de invitación no es válido o ya venció. Pide una nueva invitación."],
   [
     "unavailable",
-    "No pudimos validar la invitación. Vuelve a abrir el enlace del correo en unos minutos.",
+    "No pudimos validar la invitación. Vuelve a abrir el enlace del correo en unos minutos. Si el enlace aparece como no válido, pide ayuda a Operaciones.",
   ],
 ]);
 

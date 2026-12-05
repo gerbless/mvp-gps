@@ -1,5 +1,5 @@
 import type { createClient } from "../supabase/server";
-import { isServiceFailure } from "./errors";
+import { reportServiceFailure } from "./errors";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -9,5 +9,5 @@ export async function readUser(supabase: Client) {
     data: { user },
     error,
   } = await supabase.auth.getUser();
-  return { user, unavailable: !user && !!error && isServiceFailure(error) };
+  return { user, unavailable: !user && !!error && reportServiceFailure("read-user", error) };
 }

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "../supabase/server";
-import { isServiceFailure } from "./errors";
+import { reportServiceFailure } from "./errors";
 import { readUser } from "./user";
 import { validateCredentials, validateNewPassword, validatePasswordChange } from "./validation";
 
@@ -15,8 +15,19 @@ const CHANGE_REFUSALS = new Map([
   ["reauthentication_needed", "Cierra la sesión, vuelve a entrar e intenta de nuevo."],
 ]);
 const SERVICE_FAILURE = "No pudimos conectar con el servicio. Intenta de nuevo en unos minutos.";
-// Supabase answers with these when the session did not come from an invitation.
-const NOT_AN_INVITATION = new Set(["current_password_required", "reauthentication_needed"]);
+// The same code can need different advice per screen, so each screen has its own table.
+const SET_REFUSALS = new Map([
+  // The session was opened with a password, so it did not come from an invitation.
+  [
+    "current_password_required",
+    "Esta pantalla solo sirve para activar una invitación. Tu contraseña no cambió.",
+  ],
+  // Secure password change: the sign-in is too old, whichever way it happened.
+  [
+    "reauthentication_needed",
+    "Tu sesión ya no es reciente y la contraseña no cambió. Si estás activando tu cuenta, pide ayuda a Operaciones.",
+  ],
+]);
 
 function field(data: FormData, name: string) {
   const value = data.get(name);
@@ -33,7 +44,7 @@ export async function signIn(_state: FormState, data: FormData): Promise<FormSta
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error && isServiceFailure(error)) {
+  if (error && reportServiceFailure("sign-in", error)) {
     return { error: SERVICE_FAILURE, email };
   }
   if (error) {
@@ -43,12 +54,18 @@ export async function signIn(_state: FormState, data: FormData): Promise<FormSta
   redirect("/");
 }
 
+// An error does not always mean the session survived: a revoked token is removed anyway.
+// A session that cannot be checked counts as still open.
+async function sessionMayRemain(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data, error } = await supabase.auth.getSession();
+  return !!data.session || (!!error && reportServiceFailure("sign-out", error));
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
-  // An error does not always mean the session survived: a revoked token is removed anyway.
   const stillSignedIn =
-    !!error && (isServiceFailure(error) || !!(await supabase.auth.getSession()).data.session);
+    !!error && (reportServiceFailure("sign-out", error) || (await sessionMayRemain(supabase)));
   redirect(stillSignedIn ? "/?error=signout" : "/login");
 }
 
@@ -69,13 +86,12 @@ export async function setPassword(_state: FormState, data: FormData): Promise<Fo
   }
 
   const { error } = await supabase.auth.updateUser({ password });
-  if (error && isServiceFailure(error)) {
+  if (error && reportServiceFailure("set-password", error)) {
     return { error: SERVICE_FAILURE };
   }
-  if (error?.code && NOT_AN_INVITATION.has(error.code)) {
-    return {
-      error: "Esta pantalla solo sirve para activar una invitación. Tu contraseña no cambió.",
-    };
+  const refusal = SET_REFUSALS.get(error?.code ?? "");
+  if (refusal) {
+    return { error: refusal };
   }
   if (error) {
     return { error: REJECTED_PASSWORD };
@@ -101,7 +117,7 @@ export async function changePassword(_state: FormState, data: FormData): Promise
   }
 
   const { error } = await supabase.auth.updateUser({ password, current_password: current });
-  if (error && isServiceFailure(error)) {
+  if (error && reportServiceFailure("change-password", error)) {
     return { error: SERVICE_FAILURE };
   }
   if (error) {

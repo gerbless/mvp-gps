@@ -49,6 +49,7 @@ describe("login page", () => {
     const html = await render(LoginPage(params({ error: "unavailable" })));
 
     expect(html).toContain("Vuelve a abrir el enlace");
+    expect(html).toContain("Si el enlace aparece como no válido, pide ayuda a Operaciones.");
     expect(html).not.toContain("Pide una nueva invitación.");
   });
 
@@ -89,12 +90,29 @@ describe("home page", () => {
 });
 
 describe("home page during an outage", () => {
-  it("still says closing the session failed when the user cannot be read", async () => {
-    signedOut();
+  const outage = () =>
+    getUser.mockResolvedValue({
+      data: { user: null },
+      error: { name: "AuthRetryableFetchError", status: 503 },
+    });
+
+  it("does not present a signed-in person as signed out", async () => {
+    outage();
+
+    const html = await render(Home(params({})));
+
+    expect(html).toContain("No pudimos conectar con el servicio.");
+    expect(html).toContain("Cerrar sesión");
+    expect(html).not.toContain('href="/login"');
+  });
+
+  it("keeps the retry within reach after a failed sign-out", async () => {
+    outage();
 
     const html = await render(Home(params({ error: "signout" })));
 
     expect(html).toContain("No pudimos cerrar la sesión. Intenta de nuevo.");
+    expect(html).toContain("<form");
   });
 });
 

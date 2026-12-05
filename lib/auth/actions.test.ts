@@ -72,6 +72,23 @@ describe("signIn", () => {
 });
 
 describe("signOut", () => {
+  it("keeps the person informed when the session cannot be checked afterwards", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.signOut.mockResolvedValue({ error: { name: "AuthApiError", status: 403 } });
+    auth.getSession.mockResolvedValue({
+      data: { session: null },
+      error: { name: "AuthRetryableFetchError", status: 503 },
+    });
+
+    await expect(signOut()).rejects.toThrow("redirect:/?error=signout");
+    expect(log).toHaveBeenCalledWith("Auth service failure", {
+      operation: "sign-out",
+      name: "AuthRetryableFetchError",
+      status: 503,
+    });
+    log.mockRestore();
+  });
+
   it("closes the session and goes to the login page", async () => {
     auth.signOut.mockResolvedValue({ error: null });
 
@@ -139,19 +156,21 @@ describe("setPassword", () => {
     expect(auth.updateUser).not.toHaveBeenCalled();
   });
 
-  it.each(["current_password_required", "reauthentication_needed"])(
-    "explains that the screen is only for invitations (%s)",
-    async (code) => {
-      auth.getUser.mockResolvedValue(signedIn);
-      auth.updateUser.mockResolvedValue({ error: { code, status: 400 } });
+  it.each([
+    [
+      "current_password_required",
+      "Esta pantalla solo sirve para activar una invitación. Tu contraseña no cambió.",
+    ],
+    [
+      "reauthentication_needed",
+      "Tu sesión ya no es reciente y la contraseña no cambió. Si estás activando tu cuenta, pide ayuda a Operaciones.",
+    ],
+  ])("explains why the session cannot set a password (%s)", async (code, message) => {
+    auth.getUser.mockResolvedValue(signedIn);
+    auth.updateUser.mockResolvedValue({ error: { code, status: 400 } });
 
-      const state = await setPassword({}, form(valid));
-
-      expect(state.error).toBe(
-        "Esta pantalla solo sirve para activar una invitación. Tu contraseña no cambió.",
-      );
-    },
-  );
+    await expect(setPassword({}, form(valid))).resolves.toEqual({ error: message });
+  });
 
   it("does not blame the password when the service fails", async () => {
     auth.getUser.mockResolvedValue(signedIn);

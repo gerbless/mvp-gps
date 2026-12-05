@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "../supabase/server";
-import { isServiceFailure } from "./errors";
+import { logAuthFailure, reportServiceFailure } from "./errors";
 
 const INVALID_LINK = "/login?error=invite";
 const UNAVAILABLE = "/login?error=unavailable";
@@ -12,9 +12,9 @@ async function verifyInvitation(tokenHash: string) {
     if (!error) {
       return "/auth/set-password";
     }
-    return isServiceFailure(error) ? UNAVAILABLE : INVALID_LINK;
+    return reportServiceFailure("confirm-invitation", error) ? UNAVAILABLE : INVALID_LINK;
   } catch (error) {
-    console.error("Invitation verification failed", error);
+    logAuthFailure("confirm-invitation", error instanceof Error ? error : {});
     return UNAVAILABLE;
   }
 }
