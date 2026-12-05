@@ -5,7 +5,7 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 ## Requisitos
 
 - Node.js 24
-- pnpm 9+
+- pnpm 12.26.0 (versión fijada en `packageManager`; se habilita con Corepack)
 - Docker (para Supabase local)
 - Supabase CLI 3.5.0 (incluida como dependencia de desarrollo; usar `pnpm exec supabase`)
 - Cuentas: Supabase, Vercel, Twilio, Resend, Mapbox
