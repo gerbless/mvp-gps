@@ -29,7 +29,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Un fallo del servicio no se informa como credenciales o enlace inválidos: se pide reintentar.
 - Cada fallo del servicio queda en el log del servidor como `Auth service failure`, solo con la operación, el nombre y el estado del error.
 - Un enlace inválido, vencido o usado lleva a `/login` con un aviso. El enlace es de un solo uso: un filtro de correo que lo abra antes que la persona lo deja usado.
-- Pendiente: SMTP propio (MVP-68).
+- Los correos de Auth salen por SMTP propio (Resend), con un límite de 100 por hora (MVP-68, ver `ENVIRONMENT.md`).
 
 ## Manejo de la sesión (MVP-23)
 
