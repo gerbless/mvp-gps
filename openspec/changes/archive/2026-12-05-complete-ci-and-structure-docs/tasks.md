@@ -14,4 +14,4 @@
 ## 3. Cierre
 
 - [x] 3.1 Verificar de forma independiente el cambio (toca la integración continua)
-- [ ] 3.2 Con autorización, abrir el PR y comprobar que la verificación pasa en GitHub
+- [x] 3.2 Con autorización, abrir el PR y comprobar que la verificación pasa en GitHub
