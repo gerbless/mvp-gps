@@ -24,6 +24,6 @@ Ninguna.
 ## Impact
 
 - Nuevo `.github/workflows/ci.yml`.
-- `AGENTS.md`, `README.md`, `logitrack_docs/README.md`, `logitrack_docs/docs/CONVENTIONS.md`.
-- Nueva prueba en `tests/`.
+- `AGENTS.md`, `README.md`, `logitrack_docs/README.md`, `logitrack_docs/docs/CONVENTIONS.md`, `logitrack_docs/docs/ENVIRONMENT.md`.
+- Dos pruebas nuevas en `tests/`.
 - Sin cambios en la aplicación, la base de datos ni el despliegue.
