@@ -1,0 +1,105 @@
+## ADDED Requirements
+
+### Requirement: Inicio de sesión
+La aplicación SHALL permitir iniciar sesión con email y contraseña en `/login`.
+
+#### Scenario: Credenciales válidas
+- **WHEN** un usuario con contraseña envía credenciales correctas
+- **THEN** se crea la sesión en cookies y se le redirige a la portada
+
+#### Scenario: Credenciales inválidas
+- **WHEN** el email o la contraseña no son correctos
+- **THEN** se muestra un único mensaje genérico que no revela si el email existe
+
+#### Scenario: Campos vacíos
+- **WHEN** falta el email o la contraseña
+- **THEN** se pide completar los datos y no se llama a Supabase
+
+### Requirement: Cierre de sesión
+Un usuario con sesión SHALL poder cerrarla.
+
+#### Scenario: Cerrar sesión
+- **WHEN** el usuario elige cerrar sesión
+- **THEN** la sesión se elimina de las cookies y se le redirige a `/login`
+
+### Requirement: Acceso solo por invitación
+Supabase Auth MUST NOT permitir el autorregistro.
+
+#### Scenario: Intento de autorregistro
+- **WHEN** alguien intenta registrarse con la key pública
+- **THEN** Supabase Auth rechaza la solicitud y no crea el usuario
+
+### Requirement: Aceptación de invitación
+La persona invitada SHALL poder crear su contraseña a partir del enlace del correo.
+
+#### Scenario: Enlace válido
+- **WHEN** abre el enlace de invitación vigente
+- **THEN** obtiene una sesión y llega a la pantalla para crear su contraseña
+
+#### Scenario: Enlace inválido o vencido
+- **WHEN** abre un enlace inválido, vencido o ya usado
+- **THEN** llega a `/login` con un aviso que indica pedir una nueva invitación
+
+#### Scenario: Contraseña aceptada
+- **WHEN** envía dos veces la misma contraseña de al menos 8 caracteres
+- **THEN** la contraseña queda guardada y se le redirige a la portada
+
+#### Scenario: Contraseña rechazada
+- **WHEN** la contraseña es corta o la confirmación no coincide
+- **THEN** se muestra el motivo y la contraseña no cambia
+
+#### Scenario: Sin sesión
+- **WHEN** alguien sin sesión abre la pantalla para crear contraseña
+- **THEN** se le redirige a `/login`
+
+### Requirement: Cambio de contraseña protegido
+Supabase Auth MUST NOT cambiar la contraseña desde una sesión iniciada con contraseña sin recibir la contraseña actual.
+
+#### Scenario: Sesión tomada
+- **WHEN** con una sesión iniciada con contraseña se pide una contraseña nueva sin la actual, o con una actual incorrecta
+- **THEN** el cambio se rechaza y la contraseña anterior sigue vigente
+
+#### Scenario: Pantalla de invitación con otra sesión
+- **WHEN** esa sesión usa la pantalla para crear contraseña
+- **THEN** se explica que la pantalla es solo para invitaciones
+
+### Requirement: Cambio de contraseña de una cuenta activa
+Un usuario con sesión SHALL poder cambiar su contraseña en `/auth/change-password` indicando la actual.
+
+#### Scenario: Cambio correcto
+- **WHEN** indica la contraseña actual y una nueva válida y confirmada
+- **THEN** la contraseña cambia, las demás sesiones se revocan y se confirma el cambio
+
+#### Scenario: Cambio rechazado
+- **WHEN** en una sesión iniciada con contraseña la actual no es correcta, o la nueva es igual a la anterior
+- **THEN** se muestra el motivo y la contraseña no cambia
+
+#### Scenario: Pantalla sin servicio
+- **WHEN** no se puede leer el usuario por un fallo del servicio en las pantallas de contraseña
+- **THEN** se pide volver a cargar la página y no se redirige a `/login`
+
+#### Scenario: Sesión ya revocada al cerrar
+- **WHEN** al cerrar sesión Supabase devuelve un error pero la sesión ya no existe
+- **THEN** se redirige a `/login` sin avisar un fallo
+
+### Requirement: Fallos del servicio
+La aplicación MUST NOT presentar un fallo del servicio como un error de los datos ingresados.
+
+#### Scenario: Inicio de sesión sin servicio
+- **WHEN** Supabase no responde, falla o limita las solicitudes
+- **THEN** se pide reintentar sin decir que las credenciales son incorrectas
+
+#### Scenario: Invitación sin servicio
+- **WHEN** no se puede validar el enlace por un fallo del servicio
+- **THEN** se llega a `/login` con un aviso que pide volver a abrir el mismo enlace
+
+#### Scenario: Cierre de sesión fallido
+- **WHEN** Supabase no logra cerrar la sesión
+- **THEN** se avisa que la sesión no se cerró
+
+### Requirement: Redirecciones seguras
+La confirmación del enlace MUST NOT redirigir fuera de la aplicación.
+
+#### Scenario: Destino externo
+- **WHEN** el enlace incluye un destino en otro dominio
+- **THEN** la aplicación lo ignora y usa su destino interno

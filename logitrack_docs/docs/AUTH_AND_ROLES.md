@@ -10,6 +10,23 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Sesión con JWT; manejo de sesión/renovación en cliente y servidor (Next.js middleware + helpers de Supabase).
 - Cierre de sesión limpia el token.
 
+### Flujo implementado (MVP-18)
+
+| Ruta | Función |
+|---|---|
+| `/login` | Inicio de sesión con email y contraseña |
+| `/auth/confirm` | Valida el `token_hash` de la invitación y crea la sesión |
+| `/auth/set-password` | La persona invitada crea su contraseña (mínimo 8 caracteres) |
+| `/auth/change-password` | Cambia la contraseña de una cuenta activa pidiendo la actual |
+| `/` | Muestra la sesión actual y permite cerrarla |
+
+- La lógica vive en `lib/auth/`; la plantilla del correo, en `supabase/templates/invite.html`.
+- El autorregistro está desactivado (`auth.enable_signup = false`).
+- Cambiar la contraseña de una cuenta activa exige la contraseña actual (`require_current_password`); la sesión de una invitación queda exenta.
+- Un fallo del servicio no se informa como credenciales o enlace inválidos: se pide reintentar.
+- Un enlace inválido, vencido o usado lleva a `/login` con un aviso. El enlace es de un solo uso: un filtro de correo que lo abra antes que la persona lo deja usado.
+- Pendiente: renovación de sesión en el servidor (MVP-23), guardas por rol (MVP-21), alta de usuarios desde la aplicación (MVP-20) y SMTP propio (MVP-68).
+
 ## Roles
 
 Tres roles (enum `user_role`), cada uno con cuenta propia:
