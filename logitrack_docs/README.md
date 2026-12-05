@@ -88,7 +88,7 @@ Detalle completo en [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md).
 
 ## Gestión del trabajo (Jira)
 
-El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`docs/AGENTS.md`](docs/AGENTS.md).
+El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](AGENTS.md).
 
 ---
 
