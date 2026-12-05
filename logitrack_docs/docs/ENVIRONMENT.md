@@ -127,7 +127,17 @@ Los cambios en `supabase/config.jsonc` requieren `pnpm db:stop` y `pnpm db:start
 
 No ejecutar `supabase config push` sin revisar el diff: enviaría también los valores locales, como `site_url`.
 
-El correo integrado de Supabase solo entrega a miembros del equipo de la organización y con un límite bajo por hora. Invitar a terceros requiere un SMTP propio (MVP-68).
+El correo integrado de Supabase solo entrega a miembros del equipo de la organización y con un límite bajo por hora, y el panel no deja editar las plantillas sin SMTP propio. `logitrack-mvp` envía por SMTP de Resend (Authentication → Emails → SMTP Settings):
+
+| Ajuste | Valor |
+|---|---|
+| Host | `smtp.resend.com` |
+| Puerto | `465` |
+| Usuario | `resend` |
+| Contraseña | API key de Resend, solo en el panel |
+| Remitente | Una dirección de un dominio verificado en Resend |
+
+Queda pendiente en MVP-68 revisar el límite de envío de correos de Auth.
 
 ## Edge Functions
 

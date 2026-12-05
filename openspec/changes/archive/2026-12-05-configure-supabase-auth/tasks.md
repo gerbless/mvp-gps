@@ -14,7 +14,7 @@
 ## 3. Verificación y remoto
 
 - [x] 3.1 Probar en local: invitación, contraseña, logout, login y rechazo de autorregistro
-- [ ] 3.2 Con autorización explícita, aplicar la configuración de Auth al remoto y comprobarla
+- [x] 3.2 Con autorización explícita, aplicar la configuración de Auth al remoto y comprobarla
 
 ## 4. Cierre
 
