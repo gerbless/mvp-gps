@@ -2,6 +2,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LoginForm } from "./login-form";
 
 const NOTICES = new Map([
+  ["expired", "Tu sesión terminó. Vuelve a iniciar sesión."],
+  [
+    "signout",
+    "Cerramos la sesión en este dispositivo, pero no pudimos confirmarlo con el servicio.",
+  ],
   ["invite", "El enlace de invitación no es válido o ya venció. Pide una nueva invitación."],
   [
     "unavailable",

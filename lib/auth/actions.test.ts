@@ -9,7 +9,13 @@ const auth = vi.hoisted(() => ({
   updateUser: vi.fn(),
 }));
 
-vi.mock("../supabase/server", () => ({ createClient: async () => ({ auth }) }));
+const createClient = vi.hoisted(() => vi.fn());
+vi.mock("../supabase/server", () => ({
+  createClient: async (options?: object) => {
+    createClient(options);
+    return { auth };
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new Error(`redirect:${path}`);
@@ -89,17 +95,33 @@ describe("signOut", () => {
     log.mockRestore();
   });
 
-  it("closes the session and goes to the login page", async () => {
+  it("closes only this device's session and goes to the login page", async () => {
     auth.signOut.mockResolvedValue({ error: null });
 
-    await expect(signOut()).rejects.toThrow("redirect:/login");
-    expect(auth.signOut).toHaveBeenCalledOnce();
+    await expect(signOut()).rejects.toThrow(/^redirect:\/login$/);
+    expect(auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(createClient).toHaveBeenCalledExactlyOnceWith({ endingSession: true });
   });
 
-  it("does not pretend to be signed out when Supabase fails", async () => {
+  it("does not pretend to be signed out when the session remains", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     auth.signOut.mockResolvedValue({ error: { name: "AuthRetryableFetchError", status: 0 } });
+    auth.getSession.mockResolvedValue({ data: { session: {} }, error: null });
 
     await expect(signOut()).rejects.toThrow(/^redirect:\/\?error=signout$/);
+  });
+
+  it("says the service did not confirm when only this device could be closed", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    auth.signOut.mockResolvedValue({ error: { name: "AuthRetryableFetchError", status: 503 } });
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    await expect(signOut()).rejects.toThrow(/^redirect:\/login\?error=signout$/);
+    expect(log).toHaveBeenCalledWith("Auth service failure", {
+      operation: "sign-out",
+      name: "AuthRetryableFetchError",
+      status: 503,
+    });
   });
 
   it("reports the failure when the session survives a refused sign-out", async () => {
