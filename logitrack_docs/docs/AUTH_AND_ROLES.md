@@ -47,14 +47,29 @@ La pantalla `/ops/users/new` envía los datos a la Edge Function `onboard-user` 
 
 1. Exige la sesión de un perfil `operaciones` activo.
 2. Valida los datos: email, nombre y rol; para `cliente`, una organización existente o el nombre de una nueva (RUT opcional); para `conductor`, teléfono en formato internacional (`+56912345678`).
-3. Rechaza el email que ya tiene cuenta (`account_id`). Es necesario comprobarlo antes: Auth, al invitar una cuenta pendiente, devuelve esa misma cuenta.
+3. Busca si el email ya tiene cuenta (`account_id`). Es necesario comprobarlo antes: Auth, al invitar una cuenta pendiente, devuelve esa misma cuenta. Si la tiene, `release_orphan_account` la elimina solo cuando no tiene perfil, nunca fue activada, no está bloqueada y tiene más de 5 minutos, y el alta continúa (cada eliminación queda en el log de la función con el id de la cuenta y de la petición); si no, la rechaza.
 4. Envía la invitación y llama a `onboard_user_records`, que crea organización, perfil y conductor en una transacción.
 5. Si ese paso falla, o la invitación no da una respuesta clara pero la cuenta existe, la descarta con `discard_account`. Esa función comprueba y elimina en una sola operación, con el mismo bloqueo por cuenta que el guardado, así que nunca elimina una cuenta con perfil. Además, solo la elimina la petición que la creó (`onboarding_request` en los metadatos de la invitación).
 
-- Las funciones SQL `account_id`, `discard_account`, `organization_name_taken` y `onboard_user_records` solo las puede ejecutar `service_role`.
+- Las funciones SQL `account_id`, `release_orphan_account`, `discard_account`, `organization_name_taken` y `onboard_user_records` solo las puede ejecutar `service_role`.
 - El nombre de una organización es único sin distinguir mayúsculas ni espaciado (`organization_key`, índice `clients_name_unique`).
-- Si el descarte falla (`discard-account` o `undo-invitation`), la pantalla avisa un alta incompleta y la función registra `Onboarding failure`. También puede quedar una cuenta sin perfil si la función se interrumpe después de invitar (MVP-69).
+- Si el descarte falla (`discard-account` o `undo-invitation`), la pantalla avisa un alta incompleta y la función registra `Onboarding failure`. También puede quedar una cuenta sin perfil si la función se interrumpe después de invitar.
 - Reenviar invitaciones, listar, editar o desactivar usuarios todavía no está disponible.
+
+### Cuentas sin perfil (MVP-69)
+
+- Las invitaciones se envían **solo desde `/ops/users/new`**, que exige un rol. No invitar desde el panel de Supabase: esa cuenta queda sin perfil ni permisos. No se puede impedir técnicamente a quien administra el proyecto.
+- Si queda una cuenta sin perfil y nunca se activó, basta dar de alta el mismo email pasados 5 minutos: se reemplaza y se invita de nuevo (el enlace anterior deja de servir).
+- Si ya se activó o está bloqueada, no se elimina: la pantalla avisa que no tiene perfil y hay que resolverlo a mano.
+- Cuentas sin perfil en un proyecto:
+
+```sql
+select u.id, u.email, u.created_at, u.last_sign_in_at
+from auth.users u left join public.profiles p on p.id = u.id
+where p.id is null;
+```
+
+- La migración `20261205200000_release_orphan_accounts.sql` debe estar aplicada antes de desplegar `onboard-user`.
 
 ## Perfil propio (MVP-22)
 
@@ -81,7 +96,7 @@ El rol y el `client_id` viven en `profiles`. Una persona puede, en teoría, tene
 
 - `client_id` es obligatorio para el rol `cliente` y está prohibido en los demás (restricción `profiles_client_matches_role`).
 - Un perfil con `active = false` no tiene rol: `app_role()` y `app_client_id()` devuelven nulo. La persona solo puede leer su propio perfil.
-- No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta desde la aplicación crea cuenta y perfil juntos (MVP-20); las cuentas creadas desde el panel siguen sin perfil (MVP-69).
+- No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta desde la aplicación crea cuenta y perfil juntos (MVP-20); las cuentas creadas desde el panel quedan sin perfil (ver «Cuentas sin perfil»).
 - La aplicación lee el perfil con `readProfile` (`lib/auth/profile.ts`) y la sesión de la persona.
 
 - `trip_has_exception()` solo responde a `operaciones` y al servidor; `anon` no puede ejecutarla. `app_is_trip_driver()` exige un conductor activo. Las transiciones de un conductor deben ejecutarse en una Edge Function como `service_role`: con su propia sesión, las excepciones autorizadas no cuentan.
