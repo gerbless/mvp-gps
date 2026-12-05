@@ -101,12 +101,31 @@ Los permisos de la API se comprueban igual y terminan en `ALL PERMISSION CHECKS 
 docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/api_permissions_test.sql
 ```
 
+El alta de usuarios se comprueba igual y termina en `ALL ONBOARDING CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/onboarding_test.sql
+```
+
+Las altas simultáneas se comprueban con dos sesiones contra la base local; el script crea y elimina sus propios datos y termina en `ALL ONBOARDING CONCURRENCY CHECKS PASSED`:
+
+```bash
+bash supabase/tests/onboarding_concurrency_test.sh
+```
+
+La migración de alta (MVP-20) crea un índice único por nombre de organización. Antes de aplicarla a un proyecto con datos, esta consulta no debe devolver filas:
+
+```sql
+select lower(btrim(regexp_replace(name, '[[:space:]\u00a0]+', ' ', 'g'))), count(*)
+from clients group by 1 having count(*) > 1;
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash
 pnpm db:push:dry                   # lista las migraciones pendientes, sin aplicar
-pnpm exec supabase db push         # aplica al proyecto remoto
-pnpm exec supabase migration list  # compara el historial local y remoto
+pnpm exec supabase db push --remote         # aplica al proyecto remoto
+pnpm exec supabase migration list --remote  # compara el historial local y remoto
 ```
 
 **Nunca** ejecutar `db reset` contra el remoto: borra los datos y las cuentas.
@@ -153,9 +172,12 @@ Queda pendiente en MVP-68 revisar el límite de envío de correos de Auth.
 
 ## Edge Functions
 
-- Viven en `supabase/functions/<nombre>/index.ts`.
-- Desarrollo: `supabase functions serve`.
-- Despliegue: `supabase functions deploy <nombre>`.
+- Viven en `supabase/functions/<nombre>/index.ts`, cada una con su `deno.json` y su entrada en `functions` de `supabase/config.jsonc`.
+- La lógica va en módulos sin dependencias de Deno (por ejemplo `handler.ts`) para probarla con `pnpm test`.
+- Desarrollo: `pnpm db:start` sirve las funciones; tras crear una nueva hay que reiniciar (`pnpm db:stop` y `pnpm db:start`).
+- Despliegue: `pnpm exec supabase functions deploy <nombre>` (requiere `supabase login` y `supabase link`). Aplicar antes las migraciones que la función necesita.
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` los entrega la plataforma: no se configuran.
+- Funciones actuales: `onboard-user` (alta de usuarios, MVP-20).
 - Secretos: `supabase secrets set KEY=valor` (no usar `.env` del frontend para secretos de funciones).
 
 ## Storage

@@ -74,6 +74,31 @@ describe("login page", () => {
 });
 
 describe("home page", () => {
+  it("offers onboarding to operations", async () => {
+    signedIn();
+
+    const html = await render(Home(params({})));
+
+    expect(html).toContain('href="/ops/users/new"');
+  });
+
+  it.each([
+    { role: "cliente", active: true },
+    { role: "conductor", active: true },
+    { role: "operaciones", active: false },
+  ])("does not offer onboarding to %j", async (profile) => {
+    signedIn();
+    maybeSingle.mockResolvedValue({
+      data: { full_name: "Ana", client_id: null, ...profile },
+      error: null,
+      status: 200,
+    });
+
+    const html = await render(Home(params({})));
+
+    expect(html).not.toContain("/ops/users/new");
+  });
+
   it("offers to log in without a session", async () => {
     signedOut();
 

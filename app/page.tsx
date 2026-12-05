@@ -40,6 +40,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   Tu contraseña se actualizó.
                 </p>
               )}
+              {profile?.status === "ok" && profile.profile.role === "operaciones" && (
+                <Link href="/ops/users/new" className={buttonVariants()}>
+                  Dar de alta un usuario
+                </Link>
+              )}
               <Link
                 href="/auth/change-password"
                 className={buttonVariants({ variant: "secondary" })}
