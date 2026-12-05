@@ -61,12 +61,19 @@ async function sessionMayRemain(supabase: Awaited<ReturnType<typeof createClient
   return !!data.session || (!!error && reportServiceFailure("sign-out", error));
 }
 
+// Signing out ends this device's session only. The library removes it here even when the
+// service cannot confirm it.
 export async function signOut(): Promise<void> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signOut();
-  const stillSignedIn =
-    !!error && (reportServiceFailure("sign-out", error) || (await sessionMayRemain(supabase)));
-  redirect(stillSignedIn ? "/?error=signout" : "/login");
+  const supabase = await createClient({ endingSession: true });
+  const { error } = await supabase.auth.signOut({ scope: "local" });
+  if (!error) {
+    redirect("/login");
+  }
+  const unconfirmed = reportServiceFailure("sign-out", error);
+  if (await sessionMayRemain(supabase)) {
+    redirect("/?error=signout");
+  }
+  redirect(unconfirmed ? "/login?error=signout" : "/login");
 }
 
 export async function setPassword(_state: FormState, data: FormData): Promise<FormState> {

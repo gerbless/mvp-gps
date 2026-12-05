@@ -45,6 +45,16 @@ const render = async (page: Promise<ReactElement>) => renderToStaticMarkup(await
 afterEach(() => vi.resetAllMocks());
 
 describe("login page", () => {
+  it.each([
+    ["expired", "Tu sesión terminó. Vuelve a iniciar sesión."],
+    [
+      "signout",
+      "Cerramos la sesión en este dispositivo, pero no pudimos confirmarlo con el servicio.",
+    ],
+  ])("explains the %s notice", async (error, message) => {
+    expect(await render(LoginPage(params({ error })))).toContain(message);
+  });
+
   it("shows the form without notices", async () => {
     const html = await render(LoginPage(params({})));
 
