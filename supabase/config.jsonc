@@ -465,6 +465,13 @@
     // },
   },
 
+  "functions": {
+    // Only called with the session of a signed-in person.
+    "onboard-user": {
+      "verify_jwt": true
+    }
+  },
+
   "analytics": {
     // Keep disabled: the project does not use local analytics, and with it enabled
     // `db reset` failed on Storage health check timeouts (2 of 3 runs).
