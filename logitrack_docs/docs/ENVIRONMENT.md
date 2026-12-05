@@ -4,7 +4,7 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 
 ## Requisitos
 
-- Node.js 20+
+- Node.js 22+
 - pnpm 9+
 - Docker (para Supabase local)
 - Supabase CLI
@@ -65,7 +65,7 @@ pnpm dev
 
 Los clientes de Supabase están en `lib/supabase/`: `client.ts` para el navegador y `server.ts` para código de servidor.
 
-Verificaciones: `pnpm lint`, `pnpm test`, `pnpm build` y `pnpm format:check`.
+Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm format:check`.
 
 ## Migraciones
 

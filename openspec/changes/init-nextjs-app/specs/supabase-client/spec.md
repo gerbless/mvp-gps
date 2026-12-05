@@ -18,6 +18,10 @@ El proyecto SHALL ofrecer un cliente de Supabase para componentes de navegador y
 - **WHEN** código de servidor crea el cliente
 - **THEN** el cliente lee las cookies de la solicitud actual
 
+#### Scenario: Escritura de cookies no permitida
+- **WHEN** se intentan escribir cookies desde un Server Component
+- **THEN** el cliente ignora únicamente esa restricción y propaga cualquier otro error de escritura
+
 ### Requirement: Sin secretos expuestos
 El repositorio MUST NOT contener keys reales, y la aplicación MUST NOT usar la service role key.
 

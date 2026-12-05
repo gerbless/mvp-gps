@@ -55,4 +55,15 @@ describe("server createClient", () => {
 
     expect(() => adapter.setAll([{ name: "sb-token", value: "new", options: {} }])).not.toThrow();
   });
+
+  it("propagates any other cookie write error", async () => {
+    const { adapter } = await buildClient();
+    setCookie.mockImplementationOnce(() => {
+      throw new Error("Invalid cookie option");
+    });
+
+    expect(() => adapter.setAll([{ name: "sb-token", value: "new", options: {} }])).toThrow(
+      "Invalid cookie option",
+    );
+  });
 });
