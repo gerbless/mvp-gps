@@ -1,0 +1,169 @@
+import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ChangePasswordPage from "../app/auth/change-password/page";
+import SetPasswordPage from "../app/auth/set-password/page";
+import LoginPage from "../app/login/page";
+import Home from "../app/page";
+
+const getUser = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser } }) }));
+vi.mock("@/lib/auth/actions", () => ({
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  setPassword: vi.fn(),
+  changePassword: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
+
+const signedIn = () => getUser.mockResolvedValue({ data: { user: { email: "ana@example.com" } } });
+const signedOut = () => getUser.mockResolvedValue({ data: { user: null } });
+const params = (values: Record<string, string>) => ({
+  params: Promise.resolve({}),
+  searchParams: Promise.resolve(values),
+});
+const render = async (page: Promise<ReactElement>) => renderToStaticMarkup(await page);
+
+afterEach(() => vi.resetAllMocks());
+
+describe("login page", () => {
+  it("shows the form without notices", async () => {
+    const html = await render(LoginPage(params({})));
+
+    expect(html).toContain('name="email"');
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("asks for a new invitation after an invalid link", async () => {
+    const html = await render(LoginPage(params({ error: "invite" })));
+
+    expect(html).toContain("Pide una nueva invitación.");
+  });
+
+  it("asks to retry the link when the service failed", async () => {
+    const html = await render(LoginPage(params({ error: "unavailable" })));
+
+    expect(html).toContain("Vuelve a abrir el enlace");
+    expect(html).not.toContain("Pide una nueva invitación.");
+  });
+
+  it("ignores unknown notices", async () => {
+    const html = await render(LoginPage(params({ error: "toString" })));
+
+    expect(html).not.toContain('role="alert"');
+  });
+});
+
+describe("home page", () => {
+  it("offers to log in without a session", async () => {
+    signedOut();
+
+    const html = await render(Home(params({})));
+
+    expect(html).toContain('href="/login"');
+    expect(html).not.toContain("Cerrar sesión");
+  });
+
+  it("shows the session and offers to close it", async () => {
+    signedIn();
+
+    const html = await render(Home(params({})));
+
+    expect(html).toContain("ana@example.com");
+    expect(html).toContain("Cerrar sesión");
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it("says when closing the session failed", async () => {
+    signedIn();
+
+    const html = await render(Home(params({ error: "signout" })));
+
+    expect(html).toContain("No pudimos cerrar la sesión. Intenta de nuevo.");
+  });
+});
+
+describe("home page during an outage", () => {
+  it("still says closing the session failed when the user cannot be read", async () => {
+    signedOut();
+
+    const html = await render(Home(params({ error: "signout" })));
+
+    expect(html).toContain("No pudimos cerrar la sesión. Intenta de nuevo.");
+  });
+});
+
+describe("set password page", () => {
+  it("sends visitors without a session to the login page", async () => {
+    signedOut();
+
+    await expect(SetPasswordPage()).rejects.toThrow("redirect:/login");
+  });
+
+  it("shows the form to the invited person", async () => {
+    signedIn();
+
+    const html = await render(SetPasswordPage());
+
+    expect(html).toContain("ana@example.com");
+    expect(html).toContain('name="confirmation"');
+  });
+});
+
+const unreachable = () =>
+  getUser.mockResolvedValue({
+    data: { user: null },
+    error: { name: "AuthRetryableFetchError", status: 503 },
+  });
+
+describe.each([
+  ["set password", SetPasswordPage],
+  ["change password", ChangePasswordPage],
+])("%s page during an outage", (_name, page) => {
+  it("asks to reload instead of sending the person away", async () => {
+    unreachable();
+
+    const html = await render(page());
+
+    expect(html).toContain("Vuelve a cargar esta página");
+    expect(html).not.toContain("<form");
+  });
+});
+
+describe("change password page", () => {
+  it("sends visitors without a session to the login page", async () => {
+    signedOut();
+
+    await expect(ChangePasswordPage()).rejects.toThrow("redirect:/login");
+  });
+
+  it("asks for the current password", async () => {
+    signedIn();
+
+    const html = await render(ChangePasswordPage());
+
+    expect(html).toContain('name="current"');
+    expect(html).toContain('name="confirmation"');
+  });
+});
+
+describe("password change from the home page", () => {
+  it("links to the screen when signed in", async () => {
+    signedIn();
+
+    expect(await render(Home(params({})))).toContain('href="/auth/change-password"');
+  });
+
+  it("confirms the change", async () => {
+    signedIn();
+
+    const html = await render(Home(params({ notice: "password" })));
+
+    expect(html).toContain("Tu contraseña se actualizó.");
+  });
+});
