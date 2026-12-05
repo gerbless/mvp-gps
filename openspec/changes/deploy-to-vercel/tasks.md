@@ -8,7 +8,7 @@
 - [x] 2.1 Autorizar la aplicación de GitHub de Vercel sobre `gerbless/mvp-gps` (acción del responsable)
 - [x] 2.2 Con autorización explícita, crear el proyecto `logitrack-mvp` vinculado al repositorio
 - [x] 2.3 Configurar las variables de entorno en Production y Preview
-- [ ] 2.4 Verificar un despliegue de vista previa de la rama
+- [x] 2.4 Verificar un despliegue de vista previa de la rama
 
 ## 3. Cierre
 
