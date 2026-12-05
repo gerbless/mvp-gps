@@ -53,6 +53,7 @@ create table profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null,
   phone text,
+  phone_verified_at timestamptz,           -- solo el servidor; se borra al cambiar el teléfono
   role user_role not null,
   client_id uuid references clients(id),   -- obligatorio para 'cliente', nulo en los demás (check)
   active boolean not null default true,
