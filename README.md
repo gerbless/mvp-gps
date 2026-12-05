@@ -73,10 +73,10 @@ pnpm install
 cp .env.example .env.local   # completar con credenciales reales
 
 # 3. Levantar Supabase local (requiere Docker)
-supabase start
+pnpm db:start
 
-# 4. Aplicar migraciones y datos de demo
-supabase db reset            # aplica migrations/ + seed.sql
+# 4. Reconstruir la base local
+pnpm db:reset                # aplica migrations/ + seed.sql
 
 # 5. Correr la app
 pnpm dev                     # http://localhost:3000
