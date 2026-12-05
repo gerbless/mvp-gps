@@ -19,5 +19,5 @@
 
 - [x] 4.1 Documentar el flujo de alta y el despliegue de la función
 - [x] 4.2 Verificar `db reset`, pruebas SQL, `lint`, `typecheck`, `test`, `build` y el recorrido local con invitación
-- [ ] 4.3 Con autorización explícita, aplicar la migración y desplegar la función al remoto, y comprobar un alta
-  - Migración y función aplicadas en `logitrack-mvp` el 2026-12-05; falta comprobar un alta con la pantalla publicada
+- [x] 4.3 Con autorización explícita, aplicar la migración y desplegar la función al remoto, y comprobar un alta
+  - Migración y función aplicadas en `logitrack-mvp` el 2026-12-05; PR #14 publicado y alta comprobada en producción el mismo día
