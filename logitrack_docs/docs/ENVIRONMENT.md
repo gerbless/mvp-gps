@@ -23,8 +23,8 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 Vincular la CLI con el proyecto:
 
 ```bash
-supabase login
-supabase link --project-ref cfyioxksbnrpaoameqha
+pnpm exec supabase login
+pnpm exec supabase link --project-ref cfyioxksbnrpaoameqha
 ```
 
 Las keys no se guardan en el repositorio: viven en el gestor de secretos.
@@ -89,7 +89,7 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 
 Los casos 2, 4, 6, 8 y 9 deben terminar en `ERROR`; el resto debe completarse. La prueba deja datos: ejecutar `pnpm db:reset` después.
 
-Aplicar en remoto (requiere `supabase login` y `supabase link`):
+Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash
 pnpm db:push:dry                   # lista las migraciones pendientes, sin aplicar
