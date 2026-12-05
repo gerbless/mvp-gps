@@ -40,6 +40,39 @@ Tres roles (enum `user_role`), cada uno con cuenta propia:
 
 El rol y el `client_id` viven en `profiles`. Una persona puede, en teoría, tener más de un rol en el producto completo; en el MVP se asume un rol por usuario.
 
+### Reglas de perfiles (MVP-19)
+
+- `client_id` es obligatorio para el rol `cliente` y está prohibido en los demás (restricción `profiles_client_matches_role`).
+- Un perfil con `active = false` no tiene rol: `app_role()` y `app_client_id()` devuelven nulo. La persona solo puede leer su propio perfil.
+- No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta conjunta de cuenta y perfil es MVP-20; la garantía se revisa en MVP-69.
+- La aplicación lee el perfil con `readProfile` (`lib/auth/profile.ts`) y la sesión de la persona.
+
+- `trip_has_exception()` solo responde a `operaciones` y al servidor; `anon` no puede ejecutarla. `app_is_trip_driver()` exige un conductor activo. Las transiciones de un conductor deben ejecutarse en una Edge Function como `service_role`: con su propia sesión, las excepciones autorizadas no cuentan.
+- Las funciones `security definer` fijan `search_path = public, pg_temp`, y los roles `anon` y `authenticated` no tienen `TRUNCATE` sobre las tablas.
+
+Antes de aplicar estas migraciones a un proyecto con datos, esta consulta no debe devolver filas:
+
+```sql
+select id, role, client_id from profiles where (role = 'cliente') <> (client_id is not null);
+```
+
+Las tablas de `public` deben crearse como `postgres` (migraciones o SQL Editor): la revocación por defecto de `TRUNCATE` solo alcanza a ese dueño y la plataforma no permite cambiar la de `supabase_admin`. Tras migrar, esta consulta no debe devolver filas:
+
+```sql
+select tablename, tableowner from pg_tables
+where schemaname = 'public'
+  and (tableowner <> 'postgres'
+    or has_table_privilege('anon', format('public.%I', tablename), 'TRUNCATE')
+    or has_table_privilege('authenticated', format('public.%I', tablename), 'TRUNCATE'));
+```
+
+Asignar el primer perfil de Operaciones (SQL Editor del proyecto, reemplazando el email y el nombre):
+
+```sql
+insert into profiles (id, full_name, role)
+select id, 'Nombre Apellido', 'operaciones' from auth.users where email = 'persona@ejemplo.com';
+```
+
 ## Matriz de permisos
 
 | Acción | operaciones | cliente | conductor |

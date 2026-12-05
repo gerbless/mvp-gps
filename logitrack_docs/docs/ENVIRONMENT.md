@@ -89,6 +89,18 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 
 Los casos 2, 4, 6, 8 y 9 deben terminar en `ERROR`; el resto debe completarse. La prueba deja datos: ejecutar `pnpm db:reset` después.
 
+Las reglas de perfiles se comprueban solas y no dejan datos; deben terminar en `ALL PROFILE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/profiles_test.sql
+```
+
+Los permisos de la API se comprueban igual y terminan en `ALL PERMISSION CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/api_permissions_test.sql
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash
