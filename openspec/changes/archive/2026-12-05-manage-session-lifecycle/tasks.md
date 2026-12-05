@@ -12,4 +12,4 @@
 
 - [x] 3.1 Actualizar `AUTH_AND_ROLES.md`
 - [x] 3.2 Verificar `lint`, `typecheck`, `test`, `build` y el recorrido local con tokens vencidos, sesiones revocadas y dos dispositivos
-- [ ] 3.3 Comprobar en producción después de integrar
+- [x] 3.3 Comprobar en producción después de integrar
