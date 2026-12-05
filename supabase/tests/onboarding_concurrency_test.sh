@@ -21,13 +21,14 @@ trap cleanup EXIT
 reset_account() {
   sql <<SQL
 delete from auth.users where id = '$user';
-insert into auth.users (id, email, raw_user_meta_data)
-values ('$user', 'race@onboarding.test', '{"onboarding_request": "mine"}');
+insert into auth.users (id, email, raw_user_meta_data, created_at)
+values ('$user', 'race@onboarding.test', '{"onboarding_request": "mine"}', now() - interval '1 hour');
 SQL
 }
 
 onboard="select onboard_user_records('$user', 'Race Person', 'operaciones')"
 discard="select discard_account('$user', 'mine')"
+release="select release_orphan_account('$user')"
 
 # race <first statement> <second statement>: runs the second while the first is uncommitted.
 race() {
@@ -81,6 +82,17 @@ echo 'an onboarding waits for a discard and then finds no account'
 race "$discard" "$onboard"
 [ "$second_status" != 0 ] && grep -q 'profiles_id_fkey' "$output/b" ||
   fail "onboarding after discard: $(cat "$output/b")"
+[ "$(profiles)" = "0" ] || fail "a profile appeared"
+
+echo 'a release waits for an onboarding and keeps the account'
+race "$onboard" "$release"
+[ "$second_status" = 0 ] && [ "$(cat "$output/b")" = "in_use" ] || fail "release: $(cat "$output/b")"
+[ "$(profiles)" = "1" ] || fail "the profile was removed"
+
+echo 'an onboarding waits for a release and then finds no account'
+race "$release" "$onboard"
+[ "$second_status" != 0 ] && grep -q 'profiles_id_fkey' "$output/b" ||
+  fail "onboarding after release: $(cat "$output/b")"
 [ "$(profiles)" = "0" ] || fail "a profile appeared"
 
 echo 'ALL ONBOARDING CONCURRENCY CHECKS PASSED'

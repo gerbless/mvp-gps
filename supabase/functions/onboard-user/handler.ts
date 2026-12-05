@@ -17,6 +17,13 @@ export type OnboardDeps = {
   findAccount(email: string): Promise<string | null>;
   organizationExists(id: string): Promise<boolean>;
   organizationNameTaken(name: string): Promise<boolean>;
+  // Removes the account only if it never got a profile nor was activated, is not banned and
+  // is not recent, as one operation in the database.
+  releaseAccount(
+    userId: string,
+  ): Promise<"released" | "in_use" | "recent" | "activated" | "blocked">;
+  // Keeps a trace of a removal: the person's earlier link stops working.
+  logRelease(userId: string, requestId: string): void;
   invite(
     email: string,
     requestId: string,
@@ -204,13 +211,21 @@ export async function handleOnboard(request: Request, deps: OnboardDeps): Promis
     if (rejected) {
       return rejected;
     }
-    // Inviting a pending account would hand back that same account.
-    if (await deps.findAccount(input.email)) {
-      return reply(409, { error: "account_exists" });
-    }
-
     // Tells this request's account apart from one another request is creating.
     const requestId = crypto.randomUUID();
+
+    // Inviting a pending account would hand back that same account. One left without a
+    // profile is removed first, so the new invitation carries the chosen role.
+    const existing = await deps.findAccount(input.email);
+    if (existing) {
+      const state = await deps.releaseAccount(existing);
+      if (state !== "released") {
+        const kept = state === "activated" || state === "blocked";
+        return reply(409, { error: kept ? "account_without_profile" : "account_exists" });
+      }
+      deps.logRelease(existing, requestId);
+    }
+
     let invitation;
     try {
       invitation = await deps.invite(input.email, requestId);

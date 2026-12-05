@@ -207,6 +207,17 @@ describe("other operations", () => {
     await expect(failing.discardAccount("new", "request")).rejects.toBe(error);
   });
 
+  it("records a removed account with ids only", () => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    deps({}).logRelease("user-id", "request-id");
+
+    expect(log).toHaveBeenCalledExactlyOnceWith("Onboarding removed an account without profile", {
+      userId: "user-id",
+      requestId: "request-id",
+    });
+  });
+
   it("logs no message, which may carry personal data", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     deps({}).log("save-records", { code: "23505", message: "ana@example.com", status: 409 });
@@ -216,5 +227,26 @@ describe("other operations", () => {
       code: "23505",
       status: 409,
     });
+  });
+});
+
+describe("releaseAccount", () => {
+  it.each(["released", "in_use", "recent", "activated", "blocked"])(
+    "asks the database and returns %s",
+    async (answer) => {
+      const rpc = vi.fn(async () => ({ data: answer, error: null }));
+
+      await expect(deps({ rpc }).releaseAccount("user-id")).resolves.toBe(answer);
+      expect(rpc).toHaveBeenCalledWith("release_orphan_account", { p_user_id: "user-id" });
+    },
+  );
+
+  it.each([
+    { data: null, error: { code: "PGRST000" } },
+    { data: "something else", error: null },
+  ])("throws on %j", async (result) => {
+    const rpc = vi.fn(async () => result);
+
+    await expect(deps({ rpc }).releaseAccount("user-id")).rejects.toBeTruthy();
   });
 });
