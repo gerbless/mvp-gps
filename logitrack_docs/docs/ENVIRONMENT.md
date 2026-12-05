@@ -99,6 +99,36 @@ pnpm exec supabase migration list  # compara el historial local y remoto
 
 **Nunca** ejecutar `db reset` contra el remoto: borra los datos y las cuentas.
 
+## Supabase Auth
+
+### Invitar un usuario de prueba en local
+
+1. `pnpm db:start` y `pnpm dev` (abrir `http://127.0.0.1:3000`, el mismo host que `site_url`).
+2. En Studio (`http://127.0.0.1:54323`), Authentication → Users → Invite user.
+3. Abrir el correo en la bandeja de pruebas (`http://127.0.0.1:54324`) y seguir el enlace.
+
+Los cambios en `supabase/config.jsonc` requieren `pnpm db:stop` y `pnpm db:start`.
+
+### Configuración del proyecto remoto
+
+`supabase/config.jsonc` describe el entorno local. En el panel de `logitrack-mvp` (Authentication) debe quedar:
+
+| Ajuste | Valor |
+|---|---|
+| Allow new users to sign up | Desactivado |
+| Allow anonymous sign-ins | Desactivado |
+| Proveedor Email | Activado |
+| Minimum password length | `8` |
+| Require current password when updating | Activado |
+| Secure password change | Activado |
+| Site URL | `https://logitrack-mvp.vercel.app` |
+| Plantilla "Invite user" (asunto) | `Te invitaron a LogiTrack` |
+| Plantilla "Invite user" (contenido) | `supabase/templates/invite.html` |
+
+No ejecutar `supabase config push` sin revisar el diff: enviaría también los valores locales, como `site_url`.
+
+El correo integrado de Supabase solo entrega a miembros del equipo de la organización y con un límite bajo por hora. Invitar a terceros requiere un SMTP propio (MVP-68).
+
 ## Edge Functions
 
 - Viven en `supabase/functions/<nombre>/index.ts`.
