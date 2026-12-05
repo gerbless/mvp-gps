@@ -174,7 +174,9 @@ El correo integrado de Supabase solo entrega a miembros del equipo de la organiz
 | Contraseña | API key de Resend, solo en el panel |
 | Remitente | Una dirección de un dominio verificado en Resend |
 
-Queda pendiente en MVP-68 revisar el límite de envío de correos de Auth.
+El límite de envío de correos de Auth está en **100 por hora** (Authentication → Rate Limits; con SMTP propio el valor por defecto es 30). La cuota del plan de Resend se aplica aparte.
+
+`supabase/config.jsonc` declara `email_sent: 2` para local: un `supabase config push` lo llevaría también al remoto.
 
 ## Edge Functions
 
