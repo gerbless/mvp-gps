@@ -14,4 +14,4 @@
 
 - [x] 3.1 Actualizar `AUTH_AND_ROLES.md` y `ENVIRONMENT.md`
 - [x] 3.2 Verificar `lint`, `typecheck`, `test`, `build`, pruebas SQL y el recorrido local
-- [ ] 3.3 Con autorización, aplicar migración, desplegar la función y configurar la plantilla en `logitrack-mvp`
+- [x] 3.3 Con autorización, aplicar migración, desplegar la función y configurar la plantilla en `logitrack-mvp`
