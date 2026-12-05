@@ -1,0 +1,2 @@
+-- Seed data for the local database, loaded by `supabase db reset`.
+-- Intentionally empty: demo data belongs to the demo epic (E11).

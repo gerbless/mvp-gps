@@ -7,7 +7,7 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 - Node.js 22+
 - pnpm 9+
 - Docker (para Supabase local)
-- Supabase CLI
+- Supabase CLI 3.5.0 (incluida como dependencia de desarrollo; usar `pnpm exec supabase`)
 - Cuentas: Supabase, Vercel, Twilio, Resend, Mapbox
 
 ## Proyecto Supabase remoto
@@ -56,9 +56,17 @@ Regla: todo lo que empieza con `NEXT_PUBLIC_` es visible en el navegador; **nunc
 corepack enable                   # habilita pnpm (una sola vez)
 pnpm install
 cp .env.example .env.local        # completar
-supabase start                    # Postgres, Auth, Storage locales
-supabase db reset                 # aplica supabase/migrations + supabase/seed.sql
+pnpm db:start                     # Postgres, Auth, Storage locales
+pnpm db:reset                     # aplica supabase/migrations + supabase/seed.sql
 pnpm dev
+```
+
+Otros comandos: `pnpm db:status` y `pnpm db:stop`. La configuración está en `supabase/config.jsonc`; Analytics está desactivado en local.
+
+Si el arranque falla con `all predefined address pools have been fully subnetted`, Docker no tiene rangos de red libres. Se puede crear la red del proyecto con un rango explícito (elegir uno sin uso):
+
+```bash
+docker network create --subnet 10.89.14.0/24 supabase_network_mvp-gps
 ```
 
 `supabase start` imprime las credenciales locales (URL, anon key, service role). Usarlas en `.env.local` para desarrollo. `NEXT_PUBLIC_SUPABASE_ANON_KEY` admite la anon key o la publishable key.
@@ -70,9 +78,26 @@ Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm
 ## Migraciones
 
 - Viven en `supabase/migrations/`, versionadas y en orden.
-- Crear una nueva: `supabase migration new <nombre>`.
-- Aplicar en remoto: `supabase db push`.
-- `supabase db reset` reconstruye la base local desde cero (migraciones + seed). Útil para probar que las migraciones son reproducibles.
+- Crear una nueva: `pnpm exec supabase migration new <nombre>`.
+- Una migración ya aplicada en remoto no se edita: la corrección va en una migración nueva.
+- `pnpm db:reset` reconstruye la base local desde cero (migraciones + seed). Útil para probar que las migraciones son reproducibles.
+- Probar las reglas del esquema sobre una base local recién reconstruida:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/state_machine_test.sql
+```
+
+Los casos 2, 4, 6, 8 y 9 deben terminar en `ERROR`; el resto debe completarse. La prueba deja datos: ejecutar `pnpm db:reset` después.
+
+Aplicar en remoto (requiere `supabase login` y `supabase link`):
+
+```bash
+pnpm db:push:dry                   # lista las migraciones pendientes, sin aplicar
+pnpm exec supabase db push         # aplica al proyecto remoto
+pnpm exec supabase migration list  # compara el historial local y remoto
+```
+
+**Nunca** ejecutar `db reset` contra el remoto: borra los datos y las cuentas.
 
 ## Edge Functions
 
