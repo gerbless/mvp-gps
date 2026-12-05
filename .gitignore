@@ -1,0 +1,34 @@
+# OS
+.DS_Store
+
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files (keep the example tracked)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
+
+# Vercel
+.vercel/
+
+# Local agent tooling
+.atl/
+.codegraph/
+.claude/worktrees/
+.claude/settings.local.json
