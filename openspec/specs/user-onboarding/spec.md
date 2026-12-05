@@ -7,8 +7,8 @@ Define cómo Operaciones da de alta usuarios: quién puede hacerlo, qué datos s
 El sistema SHALL permitir dar de alta usuarios solo a una persona con perfil activo de Operaciones, y MUST comprobarlo en el servidor.
 
 #### Scenario: Operaciones abre el alta
-- **WHEN** una persona activa de Operaciones inicia sesión
-- **THEN** la portada le ofrece el enlace al alta de usuarios
+- **WHEN** una persona activa de Operaciones está en su área
+- **THEN** la navegación le ofrece el enlace al alta de usuarios
 
 #### Scenario: Otra persona intenta abrir la pantalla
 - **WHEN** una persona sin sesión, sin perfil, desactivada o con otro rol abre la pantalla de alta
