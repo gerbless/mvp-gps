@@ -14,5 +14,5 @@
 
 - [x] 3.1 Actualizar `AUTH_AND_ROLES.md`: invitaciones solo desde la aplicación
 - [x] 3.2 Verificar `lint`, `typecheck`, `test`, `build`, pruebas SQL y el recorrido local
-- [ ] 3.3 Con autorización, aplicar migración y desplegar `onboard-user` en `logitrack-mvp`
-- [ ] 3.4 Con autorización, comprobar en `logitrack-mvp` que no quedan cuentas sin perfil
+- [x] 3.3 Con autorización, aplicar migración y desplegar `onboard-user` en `logitrack-mvp`
+- [x] 3.4 Con autorización, comprobar en `logitrack-mvp` que no quedan cuentas sin perfil
