@@ -53,6 +53,7 @@ Regla: todo lo que empieza con `NEXT_PUBLIC_` es visible en el navegador; **nunc
 ## Setup local
 
 ```bash
+corepack enable                   # habilita pnpm (una sola vez)
 pnpm install
 cp .env.example .env.local        # completar
 supabase start                    # Postgres, Auth, Storage locales
@@ -60,7 +61,11 @@ supabase db reset                 # aplica supabase/migrations + supabase/seed.s
 pnpm dev
 ```
 
-`supabase start` imprime las credenciales locales (URL, anon key, service role). Usarlas en `.env.local` para desarrollo.
+`supabase start` imprime las credenciales locales (URL, anon key, service role). Usarlas en `.env.local` para desarrollo. `NEXT_PUBLIC_SUPABASE_ANON_KEY` admite la anon key o la publishable key.
+
+Los clientes de Supabase están en `lib/supabase/`: `client.ts` para el navegador y `server.ts` para código de servidor.
+
+Verificaciones: `pnpm lint`, `pnpm test`, `pnpm build` y `pnpm format:check`.
 
 ## Migraciones
 

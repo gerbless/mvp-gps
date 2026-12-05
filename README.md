@@ -82,7 +82,11 @@ supabase db reset            # aplica migrations/ + seed.sql
 pnpm dev                     # http://localhost:3000
 ```
 
-Detalle completo en [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md).
+pnpm se habilita una sola vez con `corepack enable`. La app base solo necesita los pasos 1, 2 y 5.
+
+Verificaciones: `pnpm lint`, `pnpm test`, `pnpm build` y `pnpm format:check`.
+
+Detalle completo en [`logitrack_docs/docs/ENVIRONMENT.md`](logitrack_docs/docs/ENVIRONMENT.md).
 
 ---
 

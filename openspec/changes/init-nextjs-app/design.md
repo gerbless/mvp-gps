@@ -22,6 +22,7 @@ La documentación de referencia está en `logitrack_docs/docs/`; `README.md` y `
 - **Se mantiene el nombre documentado `NEXT_PUBLIC_SUPABASE_ANON_KEY`**; admite la anon key o la publishable key.
 - **Identificadores en inglés y textos de interfaz en español (es-CL)**, según `CONVENTIONS.md`.
 - **La documentación se mantiene en `logitrack_docs/docs/`.** Mover la carpeta queda fuera de este cambio.
+- **Se desactivan `agentRules` y `agentUpgrade` de Next.js**, porque `next dev` inyectaba bloques de instrucciones en `AGENTS.md`.
 - **Vitest** para la validación de configuración, de modo que esa regla se escriba con la prueba primero.
 
 ## Risks / Trade-offs
