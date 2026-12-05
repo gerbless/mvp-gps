@@ -4,25 +4,25 @@ Este documento explica cómo un agente debe trabajar sobre este repositorio y c�
 
 ## Antes de tomar una tarea
 
-1. Lee el `README.md` y los documentos de `docs/` relevantes a la épica de la tarea (ver mapa abajo).
+1. Lee el `README.md` y los documentos de `logitrack_docs/docs/` relevantes a la épica de la tarea (ver mapa abajo).
 2. Respeta el **orden de dependencias**: E1 es base; E3 (datos/RLS) alimenta casi todo; E11 va al final.
-3. Revisa los **criterios de aceptación** del ticket en Jira y tradúcelos en una Definition of Done (ver `CONVENTIONS.md`).
+3. Revisa los **criterios de aceptación** del ticket en Jira y tradúcelos en una Definition of Done (ver `logitrack_docs/docs/CONVENTIONS.md`).
 
 ## Mapa épicas de Jira ↔ documentación
 
 | Épica (Jira) | Documento principal |
 |---|---|
-| E1 · Infraestructura y proyecto base (MVP-1) | `./docs/ENVIRONMENT.md`, `./docs/CONVENTIONS.md` |
-| E2 · Autenticación, usuarios y roles (MVP-2) | `./docs/AUTH_AND_ROLES.md` |
-| E3 · Modelo de datos y RLS (MVP-3) | `./docs/DATA_MODEL.md`, `./docs/AUTH_AND_ROLES.md` |
-| E4 · Maestros (MVP-4) | `./docs/DATA_MODEL.md` |
-| E5 · Solicitudes (MVP-5) | `./docs/TRIP_LIFECYCLE.md` |
-| E6 · Viajes y máquina de estados (MVP-6) | `./docs/TRIP_LIFECYCLE.md` |
-| E7 · App del conductor y evidencia (MVP-7) | `./docs/EVIDENCE_AND_STORAGE.md` |
-| E8 · Notificaciones y enlaces (MVP-8) | `./docs/NOTIFICATIONS.md` |
-| E9 · Mapa y seguimiento (MVP-9) | `./docs/MAP.md` |
-| E10 · Bodega (MVP-10) | `./docs/WAREHOUSE.md` |
-| E11 · Demo, QA y despliegue (MVP-11) | `README.md`, `./docs/CONVENTIONS.md`, todos |
+| E1 · Infraestructura y proyecto base (MVP-1) | `./logitrack_docs/docs/ENVIRONMENT.md`, `./logitrack_docs/docs/CONVENTIONS.md` |
+| E2 · Autenticación, usuarios y roles (MVP-2) | `./logitrack_docs/docs/AUTH_AND_ROLES.md` |
+| E3 · Modelo de datos y RLS (MVP-3) | `./logitrack_docs/docs/DATA_MODEL.md`, `./logitrack_docs/docs/AUTH_AND_ROLES.md` |
+| E4 · Maestros (MVP-4) | `./logitrack_docs/docs/DATA_MODEL.md` |
+| E5 · Solicitudes (MVP-5) | `./logitrack_docs/docs/TRIP_LIFECYCLE.md` |
+| E6 · Viajes y máquina de estados (MVP-6) | `./logitrack_docs/docs/TRIP_LIFECYCLE.md` |
+| E7 · App del conductor y evidencia (MVP-7) | `./logitrack_docs/docs/EVIDENCE_AND_STORAGE.md` |
+| E8 · Notificaciones y enlaces (MVP-8) | `./logitrack_docs/docs/NOTIFICATIONS.md` |
+| E9 · Mapa y seguimiento (MVP-9) | `./logitrack_docs/docs/MAP.md` |
+| E10 · Bodega (MVP-10) | `./logitrack_docs/docs/WAREHOUSE.md` |
+| E11 · Demo, QA y despliegue (MVP-11) | `README.md`, `./logitrack_docs/docs/CONVENTIONS.md`, todos |
 
 ## Flujo de trabajo por tarea
 
@@ -31,7 +31,7 @@ Este documento explica cómo un agente debe trabajar sobre este repositorio y c�
 3. Si tocas el esquema: agregar migración + RLS + (si aplica) trigger/función.
 4. Si es una acción con efectos o reglas: implementarla en una **Edge Function**, no en el cliente.
 5. Añadir/actualizar pruebas de las reglas críticas.
-6. Verificar `supabase db reset`, `lint`, `build`.
+6. Verificar `supabase db reset` y las verificaciones del CI (`lint`, `format:check`, `typecheck`, `test`, `build`).
 7. Abrir PR enlazando el ticket; mover el ticket en Jira.
 
 ## Principios que no se negocian

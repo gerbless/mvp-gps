@@ -1,116 +1,16 @@
-# LogiTrack MVP
+# Documentación de LogiTrack MVP
 
-Plataforma de gestión de transporte, evidencia y trazabilidad. Esta es la versión **MVP** (prototipo funcional para licitación), desplegable en ~4 semanas sobre Supabase + Next.js.
+La presentación del proyecto, la estructura del repositorio y el arranque local están en el [README principal](../README.md). La guía para agentes está en [`AGENTS.md`](../AGENTS.md).
 
-> ⚠️ Este repositorio es el **MVP**, no el producto de producción. El producto completo (NestJS/Angular/AWS) está descrito en la especificación funcional v1.2 y es una vía paralela. Aquí el objetivo es un demo funcional estable, no la arquitectura definitiva.
+Los documentos de arquitectura están en [`docs/`](docs/):
 
----
-
-## Qué es LogiTrack
-
-Conecta a tres actores alrededor de un viaje de carga:
-
-- **Operaciones**: administra clientes, conductores, vehículos; aprueba solicitudes, asigna y cierra viajes; gestiona la bodega.
-- **Cliente**: crea solicitudes de transporte y hace seguimiento de sus viajes.
-- **Conductor**: ejecuta el viaje y captura la evidencia (fotos y video) desde el navegador de su teléfono.
-
-Su valor central es **demostrar con evidencia en qué estado salió y llegó la carga**, y avisar automáticamente por WhatsApp y correo en cada hito.
-
----
-
-## Stack
-
-| Capa | Tecnología |
-|---|---|
-| Base de datos, Auth, Storage | **Supabase** (PostgreSQL + Auth + Storage) |
-| Lógica de negocio | **Supabase Edge Functions** (Deno/TypeScript) + funciones y triggers de Postgres |
-| Frontend | **Next.js** (App Router) + TypeScript + Tailwind + shadcn/ui |
-| Mensajería WhatsApp | **Twilio** (WhatsApp Business Platform, plantillas aprobadas) |
-| Email | **Resend** |
-| Mapa | **Mapbox** |
-| Despliegue | **Vercel** (subdominio `logitrack-mvp.vercel.app`) |
-
-No hay un backend Node/Express separado: la lógica vive en Edge Functions y en la base de datos (RLS + triggers). El frontend nunca es la única capa de validación de reglas de negocio.
-
----
-
-## Estructura del repositorio
-
-```
-.
-├── README.md
-├── AGENTS.md                  # Cómo trabajan los agentes y mapa a las épicas de Jira
-├── docs/                      # Contexto de arquitectura para agentes (leer primero)
-│   ├── ARCHITECTURE.md        # Visión general y cómo encajan las piezas
-│   ├── ENVIRONMENT.md         # Variables de entorno, setup local, despliegue
-│   ├── DATA_MODEL.md          # Esquema de base de datos y relaciones
-│   ├── AUTH_AND_ROLES.md      # Autenticación, roles, permisos y RLS
-│   ├── TRIP_LIFECYCLE.md      # Máquina de estados del viaje y reglas de negocio
-│   ├── EVIDENCE_AND_STORAGE.md# Captura de evidencia y Storage
-│   ├── NOTIFICATIONS.md       # WhatsApp (Twilio), email (Resend), enlaces de evidencia
-│   ├── WAREHOUSE.md           # Módulo de bodega
-│   ├── MAP.md                 # Mapa (Mapbox) y visibilidad
-│   └── CONVENTIONS.md         # Convenciones de código, estructura y Definition of Done
-├── app/                       # Next.js App Router (rutas por rol)
-├── components/                # Componentes de UI (shadcn/ui)
-├── lib/                       # Clientes (Supabase, etc.), helpers, tipos
-├── supabase/
-│   ├── migrations/            # Migraciones SQL versionadas
-│   ├── functions/             # Edge Functions (Deno)
-│   └── seed.sql               # Datos de demostración
-└── tests/                     # Pruebas e2e / integración
-```
-
----
-
-## Quickstart
-
-```bash
-# 1. Instalar dependencias
-pnpm install
-
-# 2. Configurar variables de entorno
-cp .env.example .env.local   # completar con credenciales reales
-
-# 3. Levantar Supabase local (requiere Docker)
-supabase start
-
-# 4. Aplicar migraciones y datos de demo
-supabase db reset            # aplica migrations/ + seed.sql
-
-# 5. Correr la app
-pnpm dev                     # http://localhost:3000
-```
-
-Detalle completo en [`docs/ENVIRONMENT.md`](docs/ENVIRONMENT.md).
-
----
-
-## Gestión del trabajo (Jira)
-
-El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](../AGENTS.md).
-
----
-
-## Orden de construcción recomendado
-
-1. **E1 · Infraestructura** (base de todo) → `ENVIRONMENT.md`
-2. **E3 · Modelo de datos y RLS** → `DATA_MODEL.md`, `AUTH_AND_ROLES.md`
-3. **E2 · Autenticación y roles** → `AUTH_AND_ROLES.md`
-4. **E4 · Maestros** → `DATA_MODEL.md`
-5. **E5 · Solicitudes** y **E6 · Viajes** → `TRIP_LIFECYCLE.md`
-6. **E7 · App del conductor y evidencia** → `EVIDENCE_AND_STORAGE.md`
-7. **E8 · Notificaciones** → `NOTIFICATIONS.md`
-8. **E9 · Mapa** → `MAP.md`
-9. **E10 · Bodega** → `WAREHOUSE.md`
-10. **E11 · Demo, QA y despliegue**
-
----
-
-## Principios no negociables
-
-- **Las reglas de negocio se validan en el servidor** (Edge Functions + triggers + RLS), nunca solo en el cliente.
-- **Aislamiento de datos por rol y por cliente** vía Row Level Security.
-- **La evidencia es inmutable**: no se edita ni se borra; una corrección agrega un archivo nuevo.
-- **Idempotencia** en transiciones, subidas y notificaciones.
-- **Fechas en UTC** en la base; se presentan en zona horaria local (America/Santiago).
+- [Arquitectura](docs/ARCHITECTURE.md)
+- [Entorno y despliegue](docs/ENVIRONMENT.md)
+- [Convenciones](docs/CONVENTIONS.md)
+- [Modelo de datos](docs/DATA_MODEL.md)
+- [Autenticación y roles](docs/AUTH_AND_ROLES.md)
+- [Ciclo de vida del viaje](docs/TRIP_LIFECYCLE.md)
+- [Evidencia y Storage](docs/EVIDENCE_AND_STORAGE.md)
+- [Notificaciones](docs/NOTIFICATIONS.md)
+- [Mapa](docs/MAP.md)
+- [Bodega](docs/WAREHOUSE.md)
