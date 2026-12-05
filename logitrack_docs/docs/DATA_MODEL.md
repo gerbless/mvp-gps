@@ -57,7 +57,8 @@ create table profiles (
   role user_role not null,
   client_id uuid references clients(id),   -- obligatorio para 'cliente', nulo en los demás (check)
   active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  password_pending boolean not null default false  -- Auth puso una contraseña que la persona no eligió (MVP-70)
 );
 
 create table sites (

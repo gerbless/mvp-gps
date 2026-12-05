@@ -15,12 +15,13 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 | Ruta | Función |
 |---|---|
 | `/login` | Inicio de sesión con email y contraseña |
-| `/auth/confirm` | Valida el `token_hash` de la invitación y crea la sesión |
+| `/auth/confirm` | Valida el `token_hash` de la invitación o del enlace para crear la contraseña (`type=invite` o `recovery`) y crea la sesión |
 | `/auth/set-password` | La persona invitada crea su contraseña (mínimo 8 caracteres) |
 | `/auth/change-password` | Cambia la contraseña de una cuenta activa pidiendo la actual |
 | `/` | Lleva a cada persona con perfil activo a su área; sin sesión o sin rol vigente muestra el estado |
 | `/ops`, `/cliente`, `/conductor` | Inicio y navegación de cada rol (MVP-21) |
 | `/ops/users/new` | Operaciones da de alta un usuario y envía la invitación (MVP-20) |
+| `/ops/users`, `/ops/users/<id>` | Operaciones lista, edita, desactiva, reactiva y reenvía el acceso (MVP-70) |
 | `/ops/profile`, `/cliente/profile`, `/conductor/profile` | «Mi perfil»: datos propios y edición de nombre y teléfono (MVP-22) |
 
 - La lógica vive en `lib/auth/`; la plantilla del correo, en `supabase/templates/invite.html`.
@@ -38,7 +39,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 - Una sesión que Auth rechaza con un código propio se elimina de las cookies; una página protegida lleva a `/login?error=expired`.
 - Ante una falla (red, solicitudes concurrentes, límite, error del servidor, respuesta sin código o más de 5 s sin respuesta completa) las cookies se conservan. El proxy hace un solo intento. Las acciones enviadas siguen la misma regla (`lib/supabase/server.ts`); solo «Cerrar sesión» quita la sesión de todas formas.
 - «Cerrar sesión» usa el alcance `local`: las demás sesiones de la persona siguen abiertas. Si Auth no responde, el dispositivo queda sin sesión y `/login` avisa que no se pudo confirmar.
-- Quien pierda un dispositivo debe cambiar la contraseña (revoca las demás sesiones) o pedir que desactiven la cuenta (MVP-70).
+- Quien pierda un dispositivo debe cambiar la contraseña (revoca las demás sesiones) o pedir que desactiven la cuenta (ver «Administración de usuarios»).
 - No hay cliente de Supabase en el navegador renovando la sesión, ni límites de duración o inactividad.
 
 ## Alta de usuarios (MVP-20)
@@ -54,7 +55,6 @@ La pantalla `/ops/users/new` envía los datos a la Edge Function `onboard-user` 
 - Las funciones SQL `account_id`, `release_orphan_account`, `discard_account`, `organization_name_taken` y `onboard_user_records` solo las puede ejecutar `service_role`.
 - El nombre de una organización es único sin distinguir mayúsculas ni espaciado (`organization_key`, índice `clients_name_unique`).
 - Si el descarte falla (`discard-account` o `undo-invitation`), la pantalla avisa un alta incompleta y la función registra `Onboarding failure`. También puede quedar una cuenta sin perfil si la función se interrumpe después de invitar.
-- Reenviar invitaciones, listar, editar o desactivar usuarios todavía no está disponible.
 
 ### Cuentas sin perfil (MVP-69)
 
@@ -70,6 +70,17 @@ where p.id is null;
 ```
 
 - La migración `20261205200000_release_orphan_accounts.sql` debe estar aplicada antes de desplegar `onboard-user`.
+
+## Administración de usuarios (MVP-70)
+
+- La lista, la edición y el cambio de estado son funciones SQL (`list_users`, `admin_update_user`, `set_user_active`) que solo responden a un perfil `operaciones` activo. Operaciones ya no puede escribir perfiles ajenos directamente por la API (se eliminó `profiles_ops_write`).
+- Se editan nombre, teléfono y, para un Cliente, su organización. El email y el rol no se editan, y los usuarios no se eliminan: se desactivan.
+- Desactivar pone `profiles.active = false`: la cuenta puede ingresar, pero no tiene permisos y ve que está desactivada.
+- Estados: **invitado** (todavía no eligió su contraseña), **activo** y **desactivado**. Abrir el enlace no basta: Auth guarda entonces una contraseña aleatoria con el email sin confirmar, y `profiles.password_pending` la marca como pendiente hasta que la persona elige la suya.
+- «Reenviar invitación» (Edge Function `resend-invitation`): si el email no está confirmado, repite la invitación; si el enlace ya se abrió, envía un enlace para crear la contraseña (plantilla `recovery.html`). No envía nada a cuentas activadas o desactivadas.
+- Siempre queda al menos un perfil `operaciones` activo que puede ingresar (contraseña elegida, email confirmado, cuenta sin eliminar ni bloquear): lo exigen triggers en `profiles` y `auth.users`, también desde el panel.
+- Al crear un perfil a mano (como el primer Operaciones), la persona debe haber elegido antes su contraseña: si solo abrió el enlace, figurará como activa sin poder ingresar. Lo mismo ocurre con las cuentas que abrieron su enlace sin elegirla antes de esta migración; conviene revisarlas al aplicarla.
+- La aplicación no ofrece recuperar contraseñas: `/auth/confirm` solo acepta un enlace `recovery` si la cuenta todavía no eligió la suya (`own_password_pending`); en otro caso cierra la sesión recién creada. La API pública de Auth sigue permitiendo a quien controle el correo cambiar la contraseña sin pasar por la aplicación.
 
 ## Perfil propio (MVP-22)
 
