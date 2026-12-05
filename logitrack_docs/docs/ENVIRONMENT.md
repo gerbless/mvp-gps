@@ -10,6 +10,25 @@ Cubre las épicas **E1 (Infraestructura)** y parte de **E11 (Despliegue)**.
 - Supabase CLI
 - Cuentas: Supabase, Vercel, Twilio, Resend, Mapbox
 
+## Proyecto Supabase remoto
+
+| Dato | Valor |
+|---|---|
+| Nombre | `logitrack-mvp` |
+| Project ref | `cfyioxksbnrpaoameqha` |
+| Región | `sa-east-1` (São Paulo) |
+| URL | `https://cfyioxksbnrpaoameqha.supabase.co` |
+| Bucket de Storage | `evidence` (privado) |
+
+Vincular la CLI con el proyecto:
+
+```bash
+supabase login
+supabase link --project-ref cfyioxksbnrpaoameqha
+```
+
+Las keys no se guardan en el repositorio: viven en el gestor de secretos.
+
 ## Variables de entorno
 
 Definir en `.env.local` (local) y en Vercel (producción). Nunca commitear valores reales; mantener `.env.example` actualizado.
