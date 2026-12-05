@@ -51,7 +51,7 @@ create table profiles (
   full_name text not null,
   phone text,
   role user_role not null,
-  client_id uuid references clients(id),   -- solo para rol 'cliente'
+  client_id uuid references clients(id),   -- obligatorio para 'cliente', nulo en los demás (check)
   active boolean not null default true,
   created_at timestamptz not null default now()
 );

@@ -7,8 +7,14 @@ import LoginPage from "../app/login/page";
 import Home from "../app/page";
 
 const getUser = vi.hoisted(() => vi.fn());
+const maybeSingle = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser } }) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: { getUser },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+  }),
+}));
 vi.mock("@/lib/auth/actions", () => ({
   signIn: vi.fn(),
   signOut: vi.fn(),
@@ -21,7 +27,14 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const signedIn = () => getUser.mockResolvedValue({ data: { user: { email: "ana@example.com" } } });
+const signedIn = () => {
+  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "ana@example.com" } } });
+  maybeSingle.mockResolvedValue({
+    data: { full_name: "Ana", role: "operaciones", client_id: null, active: true },
+    error: null,
+    status: 200,
+  });
+};
 const signedOut = () => getUser.mockResolvedValue({ data: { user: null } });
 const params = (values: Record<string, string>) => ({
   params: Promise.resolve({}),
@@ -113,6 +126,39 @@ describe("home page during an outage", () => {
 
     expect(html).toContain("No pudimos cerrar la sesión. Intenta de nuevo.");
     expect(html).toContain("<form");
+  });
+});
+
+describe("home page for a signed-in person", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const row = { full_name: "Ana Pérez", role: "cliente", client_id: "client-1", active: true };
+  const home = async (result: object) => {
+    getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "ana@example.com" } } });
+    maybeSingle.mockResolvedValue(result);
+    return render(Home(params({})));
+  };
+
+  it("shows the name and role", async () => {
+    const html = await home({ data: row, error: null, status: 200 });
+
+    expect(html).toContain("Ana Pérez");
+    expect(html).toContain("Cliente");
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it.each([
+    [{ data: null, error: null, status: 200 }, "Tu cuenta aún no tiene un rol asignado."],
+    [{ data: { ...row, active: false }, error: null, status: 200 }, "Tu cuenta está desactivada."],
+    [{ data: null, error: { code: "PGRST000" }, status: 503 }, "No pudimos leer tu perfil."],
+  ])("explains why there is no role (%#)", async (result, message) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const html = await home(result);
+
+    expect(html).toContain(message);
+    expect(html).toContain("Cerrar sesión");
+    expect(html).not.toContain("Ana Pérez");
   });
 });
 

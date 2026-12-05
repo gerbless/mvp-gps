@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { ProfileSummary } from "@/components/profile-summary";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { signOut } from "@/lib/auth/actions";
+import { readProfile } from "@/lib/auth/profile";
 import { readUser } from "@/lib/auth/user";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   const { error, notice } = await searchParams;
-  const { user, unavailable } = await readUser(await createClient());
+  const supabase = await createClient();
+  const { user, unavailable } = await readUser(supabase);
+  const profile = user ? await readProfile(supabase, user.id) : null;
 
   return (
     <main className="flex flex-1 items-center justify-center p-6">
@@ -30,6 +34,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {user && (
             <>
               <p className="text-muted-foreground text-sm">Sesión iniciada como {user.email}.</p>
+              {profile && <ProfileSummary result={profile} />}
               {notice === "password" && (
                 <p role="status" className="text-sm">
                   Tu contraseña se actualizó.
