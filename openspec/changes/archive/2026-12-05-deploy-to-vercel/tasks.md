@@ -14,4 +14,4 @@
 
 - [x] 3.1 Actualizar `ENVIRONMENT.md` y `README.md`
 - [x] 3.2 Verificar `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm format:check`
-- [ ] 3.3 Tras integrar el PR, verificar el despliegue automático de producción y la URL pública
+- [x] 3.3 Tras integrar el PR, verificar el despliegue automático de producción y la URL pública
