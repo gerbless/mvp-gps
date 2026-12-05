@@ -107,6 +107,12 @@ El alta de usuarios se comprueba igual y termina en `ALL ONBOARDING CHECKS PASSE
 docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/onboarding_test.sql
 ```
 
+El perfil propio y la marca de teléfono verificado (MVP-22) se comprueban igual y terminan en `ALL OWN PROFILE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/own_profile_test.sql
+```
+
 Las altas simultáneas se comprueban con dos sesiones contra la base local; el script crea y elimina sus propios datos y termina en `ALL ONBOARDING CONCURRENCY CHECKS PASSED`:
 
 ```bash
