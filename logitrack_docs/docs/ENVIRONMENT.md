@@ -226,7 +226,7 @@ Las Edge Functions y la base se despliegan en Supabase (no en Vercel). El fronte
 
 ## CI mínimo
 
-- Correr `lint` y `build` en cada PR.
+- GitHub Actions (`.github/workflows/ci.yml`) corre lint, formato, tipos, pruebas y build en cada PR y en cada push a `main`.
 - Opcional: validar que las migraciones aplican sobre una base limpia.
 
 ## Trámites con plazo (iniciar en la semana 1)

@@ -6,27 +6,38 @@ Cubre parte de **E1** (estructura y convenciones) y aplica a todas las épicas.
 
 ```
 app/                      # Next.js App Router
-  (auth)/login/           # login
+  login/                  # ingreso
+  auth/                   # confirmación de enlaces y contraseñas
   ops/                    # vistas de Operaciones
   cliente/                # vistas de Cliente
   conductor/              # vistas de Conductor (móvil)
-components/               # UI reutilizable (shadcn/ui)
+components/               # componentes de interfaz compartidos
+  ui/                     # base de shadcn/ui
 lib/
-  supabase/               # clientes (browser, server), helpers de sesión
-  domain/                 # máquina de estados, tipos del dominio, validaciones
-  utils/
+  auth/                   # sesión, roles y acciones de autenticación
+  users/                  # alta, perfil y administración de usuarios
+  supabase/               # clientes (navegador, servidor y proxy)
+proxy.ts                  # sesión en cada petición
 supabase/
   migrations/             # SQL versionado
   functions/              # Edge Functions (una carpeta por función)
+  templates/              # plantillas de correo de Auth
+  tests/                  # pruebas SQL y de concurrencia
   seed.sql                # datos de demo
-tests/                    # e2e / integración
-docs/                     # esta documentación
+tests/                    # pruebas de páginas, funciones y configuración
+openspec/                 # especificaciones y cambios
+logitrack_docs/docs/      # esta documentación
+.github/workflows/        # integración continua
 ```
+
+Las pruebas unitarias de `lib/` van junto al código (`*.test.ts`).
+
+Planificado, aún no existe: `lib/domain/` para la máquina de estados, los tipos y las validaciones del dominio (E6).
 
 ## Lenguaje y estilo
 
 - **TypeScript estricto** (`strict: true`). Evitar `any`; tipar datos de Supabase (generar tipos desde el esquema con la CLI).
-- **ESLint + Prettier**; el CI corre `lint` y `build` en cada PR.
+- **ESLint + Prettier**; el CI (`.github/workflows/ci.yml`) corre lint, formato, tipos, pruebas y build en cada PR y en cada push a `main`.
 - Identificadores de código en inglés; textos de UI en español (es-CL).
 - Componentes de UI con **shadcn/ui** + Tailwind; no reinventar componentes base.
 
@@ -40,12 +51,12 @@ docs/                     # esta documentación
 ## Reglas de negocio
 
 - Se validan en el **servidor** (Edge Functions + triggers + RLS). El frontend valida para UX, no como única barrera.
-- La definición de transiciones del viaje vive en **un solo lugar** (`lib/domain`) y se reutiliza en la Edge Function y en los tests.
+- La definición de transiciones del viaje debe vivir en **un solo lugar** (`lib/domain`, planificado) y reutilizarse en la Edge Function y en los tests.
 
 ## Git
 
 - Rama por tarea: `feat/MVP-<n>-breve-descripcion` (p. ej. `feat/MVP-38-trip-state-machine`).
-- Commits en imperativo, referenciando el ticket: `MVP-38: add trip transition edge function`.
+- Conventional Commits en inglés e imperativo: `feat(trips): add trip transition edge function`. El ticket va en la rama y en el PR.
 - PR por tarea, con descripción que enlaza el ticket de Jira y resume qué criterios de aceptación cumple.
 - No commitear secretos ni `.env.local`. Mantener `.env.example` al día.
 
@@ -59,6 +70,6 @@ docs/                     # esta documentación
 - [ ] Cumple los criterios de aceptación del ticket.
 - [ ] Migraciones (si aplica) aplican limpio sobre base nueva (`supabase db reset`).
 - [ ] RLS correcta para las tablas tocadas.
-- [ ] `lint` y `build` pasan.
+- [ ] El CI pasa.
 - [ ] Sin secretos en el código.
 - [ ] PR enlaza el ticket y resume la decisión; supuestos documentados.

@@ -39,26 +39,34 @@ No hay un backend Node/Express separado: la lógica vive en Edge Functions y en 
 ```
 .
 ├── README.md
-├── AGENTS.md                  # Cómo trabajan los agentes y mapa a las épicas de Jira
-├── docs/                      # Contexto de arquitectura para agentes (leer primero)
-│   ├── ARCHITECTURE.md        # Visión general y cómo encajan las piezas
-│   ├── ENVIRONMENT.md         # Variables de entorno, setup local, despliegue
-│   ├── DATA_MODEL.md          # Esquema de base de datos y relaciones
-│   ├── AUTH_AND_ROLES.md      # Autenticación, roles, permisos y RLS
-│   ├── TRIP_LIFECYCLE.md      # Máquina de estados del viaje y reglas de negocio
-│   ├── EVIDENCE_AND_STORAGE.md# Captura de evidencia y Storage
-│   ├── NOTIFICATIONS.md       # WhatsApp (Twilio), email (Resend), enlaces de evidencia
-│   ├── WAREHOUSE.md           # Módulo de bodega
-│   ├── MAP.md                 # Mapa (Mapbox) y visibilidad
-│   └── CONVENTIONS.md         # Convenciones de código, estructura y Definition of Done
-├── app/                       # Next.js App Router (rutas por rol)
-├── components/                # Componentes de UI (shadcn/ui)
-├── lib/                       # Clientes (Supabase, etc.), helpers, tipos
+├── AGENTS.md                    # Cómo trabajan los agentes y mapa a las épicas de Jira
+├── .github/
+│   └── workflows/               # Integración continua
+├── app/                         # Next.js App Router (rutas por rol)
+├── components/                  # Componentes de interfaz
+│   └── ui/                      # Base de shadcn/ui
+├── lib/                         # Autenticación, usuarios y clientes de Supabase
+├── proxy.ts                     # Sesión en cada petición
 ├── supabase/
-│   ├── migrations/            # Migraciones SQL versionadas
-│   ├── functions/             # Edge Functions (Deno)
-│   └── seed.sql               # Datos de demostración
-└── tests/                     # Pruebas e2e / integración
+│   ├── migrations/              # Migraciones SQL versionadas
+│   ├── functions/               # Edge Functions (Deno)
+│   ├── templates/               # Plantillas de correo de Auth
+│   ├── tests/                   # Pruebas SQL y de concurrencia
+│   └── seed.sql                 # Datos de demostración
+├── tests/                       # Pruebas de páginas, funciones y configuración
+├── openspec/                    # Especificaciones y cambios
+└── logitrack_docs/
+    └── docs/                    # Contexto de arquitectura para agentes (leer primero)
+        ├── ARCHITECTURE.md      # Visión general y cómo encajan las piezas
+        ├── ENVIRONMENT.md       # Variables de entorno, setup local, despliegue
+        ├── DATA_MODEL.md        # Esquema de base de datos y relaciones
+        ├── AUTH_AND_ROLES.md    # Autenticación, roles, permisos y RLS
+        ├── TRIP_LIFECYCLE.md    # Máquina de estados del viaje y reglas de negocio
+        ├── EVIDENCE_AND_STORAGE.md # Captura de evidencia y Storage
+        ├── NOTIFICATIONS.md     # WhatsApp (Twilio), email (Resend), enlaces de evidencia
+        ├── WAREHOUSE.md         # Módulo de bodega
+        ├── MAP.md               # Mapa (Mapbox) y visibilidad
+        └── CONVENTIONS.md       # Convenciones de código, estructura y Definition of Done
 ```
 
 ---
@@ -86,7 +94,7 @@ Requiere Node.js 24. pnpm se habilita una sola vez con `corepack enable`. La app
 
 Cada push a `main` despliega en Vercel (`https://logitrack-mvp.vercel.app`).
 
-Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm format:check`.
+Verificaciones: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` y `pnpm build`. GitHub Actions las ejecuta en cada pull request y en cada push a `main`.
 
 Detalle completo en [`logitrack_docs/docs/ENVIRONMENT.md`](logitrack_docs/docs/ENVIRONMENT.md).
 
@@ -94,21 +102,21 @@ Detalle completo en [`logitrack_docs/docs/ENVIRONMENT.md`](logitrack_docs/docs/E
 
 ## Gestión del trabajo (Jira)
 
-El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y 55 tareas (MVP-12 a MVP-66). Cada documento de `docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](AGENTS.md).
+El trabajo está desglosado en el proyecto **gps-mvp** (clave `MVP`) en 11 épicas (MVP-1 a MVP-11) y sus tareas. Cada documento de `logitrack_docs/docs/` corresponde a una o más épicas. Ver el mapa completo en [`AGENTS.md`](AGENTS.md).
 
 ---
 
 ## Orden de construcción recomendado
 
-1. **E1 · Infraestructura** (base de todo) → `ENVIRONMENT.md`
-2. **E3 · Modelo de datos y RLS** → `DATA_MODEL.md`, `AUTH_AND_ROLES.md`
-3. **E2 · Autenticación y roles** → `AUTH_AND_ROLES.md`
-4. **E4 · Maestros** → `DATA_MODEL.md`
-5. **E5 · Solicitudes** y **E6 · Viajes** → `TRIP_LIFECYCLE.md`
-6. **E7 · App del conductor y evidencia** → `EVIDENCE_AND_STORAGE.md`
-7. **E8 · Notificaciones** → `NOTIFICATIONS.md`
-8. **E9 · Mapa** → `MAP.md`
-9. **E10 · Bodega** → `WAREHOUSE.md`
+1. **E1 · Infraestructura** (base de todo) → [ENVIRONMENT.md](logitrack_docs/docs/ENVIRONMENT.md)
+2. **E3 · Modelo de datos y RLS** → [DATA_MODEL.md](logitrack_docs/docs/DATA_MODEL.md), [AUTH_AND_ROLES.md](logitrack_docs/docs/AUTH_AND_ROLES.md)
+3. **E2 · Autenticación y roles** → [AUTH_AND_ROLES.md](logitrack_docs/docs/AUTH_AND_ROLES.md)
+4. **E4 · Maestros** → [DATA_MODEL.md](logitrack_docs/docs/DATA_MODEL.md)
+5. **E5 · Solicitudes** y **E6 · Viajes** → [TRIP_LIFECYCLE.md](logitrack_docs/docs/TRIP_LIFECYCLE.md)
+6. **E7 · App del conductor y evidencia** → [EVIDENCE_AND_STORAGE.md](logitrack_docs/docs/EVIDENCE_AND_STORAGE.md)
+7. **E8 · Notificaciones** → [NOTIFICATIONS.md](logitrack_docs/docs/NOTIFICATIONS.md)
+8. **E9 · Mapa** → [MAP.md](logitrack_docs/docs/MAP.md)
+9. **E10 · Bodega** → [WAREHOUSE.md](logitrack_docs/docs/WAREHOUSE.md)
 10. **E11 · Demo, QA y despliegue**
 
 ---
