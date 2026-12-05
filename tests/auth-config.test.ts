@@ -38,4 +38,11 @@ describe("Supabase Auth configuration", () => {
       "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite",
     );
   });
+
+  it("sends password links to the same route", () => {
+    expect(auth.email.template.recovery.content_path).toBe("./supabase/templates/recovery.html");
+    expect(read("../supabase/templates/recovery.html")).toContain(
+      "{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery",
+    );
+  });
 });

@@ -115,6 +115,26 @@ end $$;
 
 \echo 'operations cannot grant the mark, and its phone edits remove it'
 reset role;
+-- Policies refuse these writes today. A temporary one shows the trigger holds on its own.
+create policy zz_test_ops_write on profiles for all to authenticated
+  using (app_role() = 'operaciones') with check (app_role() = 'operaciones');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000301","role":"authenticated"}';
+do $$
+begin
+  update profiles set phone_verified_at = now() + interval '1 day'
+  where id = '00000000-0000-0000-0000-000000000301';
+  assert (select phone_verified_at from profiles where id = auth.uid()) is null,
+    'FAIL: operations marked a phone verified';
+
+  insert into profiles (id, full_name, phone, role, phone_verified_at)
+  values ('00000000-0000-0000-0000-000000000305', 'New', '+56955555555', 'conductor', now());
+  assert (select phone_verified_at from profiles where id = '00000000-0000-0000-0000-000000000305') is null,
+    'FAIL: operations created a verified phone';
+  delete from profiles where id = '00000000-0000-0000-0000-000000000305';
+end $$;
+reset role;
+drop policy zz_test_ops_write on profiles;
 update profiles set phone_verified_at = now() where id = '00000000-0000-0000-0000-000000000303';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000301","role":"authenticated"}';
@@ -122,25 +142,14 @@ do $$
 declare
   mark timestamptz;
 begin
-  update profiles set phone_verified_at = now() + interval '1 day'
-  where id = '00000000-0000-0000-0000-000000000301';
-  assert (select phone_verified_at from profiles where id = auth.uid()) is null,
-    'FAIL: operations marked a phone verified';
-
   select phone_verified_at into mark from profiles where id = '00000000-0000-0000-0000-000000000303';
   update profiles set phone_verified_at = null where id = '00000000-0000-0000-0000-000000000303';
   assert (select phone_verified_at from profiles where id = '00000000-0000-0000-0000-000000000303') = mark,
     'FAIL: operations changed the mark';
 
-  update profiles set phone = '+56944444444' where id = '00000000-0000-0000-0000-000000000303';
+  perform admin_update_user('00000000-0000-0000-0000-000000000303', 'Driver', '+56944444444', null);
   assert (select phone_verified_at from profiles where id = '00000000-0000-0000-0000-000000000303') is null,
     'FAIL: a phone changed by operations stayed verified';
-
-  insert into profiles (id, full_name, phone, role, phone_verified_at)
-  values ('00000000-0000-0000-0000-000000000305', 'New', '+56955555555', 'operaciones', now());
-  assert (select phone_verified_at from profiles where id = '00000000-0000-0000-0000-000000000305') is null,
-    'FAIL: operations created a verified phone';
-  delete from profiles where id = '00000000-0000-0000-0000-000000000305';
 end $$;
 
 \echo 'no active profile, no edit'
@@ -187,14 +196,11 @@ reset role;
 \echo 'the mark does not move to another account'
 update profiles set phone = '+56977777777' where id = '00000000-0000-0000-0000-000000000301';
 update profiles set phone_verified_at = now() where id = '00000000-0000-0000-0000-000000000301';
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-000000000301","role":"authenticated"}';
 do $$
 begin
   update profiles set id = '00000000-0000-0000-0000-000000000305'
   where id = '00000000-0000-0000-0000-000000000301';
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000305","role":"authenticated"}', true);
-  assert (select phone_verified_at from profiles where id = auth.uid()) is null,
+  assert (select phone_verified_at from profiles where id = '00000000-0000-0000-0000-000000000305') is null,
     'FAIL: the mark followed the row to another account';
 end $$;
 reset role;

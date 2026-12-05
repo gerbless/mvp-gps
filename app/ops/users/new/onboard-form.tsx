@@ -4,14 +4,12 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SELECT_CLASS } from "@/components/ui/select-class";
 import { onboardUser, type OnboardState, type OnboardValues } from "@/lib/users/onboard";
 
 type Organization = { id: string; name: string };
 
 const initialState: OnboardState = { attempt: 0 };
-const SELECT_CLASS =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-3";
-
 function TextField({
   name,
   label,
