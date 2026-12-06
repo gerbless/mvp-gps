@@ -21,4 +21,4 @@
 
 ## 5. Remoto (requiere autorización)
 
-- [ ] 5.1 Contar y revisar las filas existentes, comprobar con `db push --dry-run` y aplicar
+- [x] 5.1 Contar y revisar las filas existentes, comprobar con `db push --dry-run` y aplicar
