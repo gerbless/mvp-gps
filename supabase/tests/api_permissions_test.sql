@@ -10,7 +10,7 @@ insert into auth.users (id) values
   ('00000000-0000-0000-0000-0000000000a1'),  -- active driver
   ('00000000-0000-0000-0000-0000000000a2');  -- inactive driver
 
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000000c1', 'Test client');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000000c1', 'Test client', '70000001-K');
 insert into profiles (id, full_name, role, client_id, active) values
   ('00000000-0000-0000-0000-00000000000a', 'Ops', 'operaciones', null, true),
   ('00000000-0000-0000-0000-00000000000b', 'Client', 'cliente', '00000000-0000-0000-0000-0000000000c1', true),

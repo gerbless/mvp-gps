@@ -103,6 +103,11 @@ describe("onboardUser", () => {
     ],
     [
       422,
+      { error: "invalid", field: "clientRut" },
+      "Ingresa un RUT válido, por ejemplo 76.123.456-7.",
+    ],
+    [
+      422,
       { error: "invalid", field: "phone" },
       "Ingresa el teléfono en formato internacional, por ejemplo +56912345678.",
     ],

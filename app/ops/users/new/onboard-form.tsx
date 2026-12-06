@@ -102,9 +102,12 @@ export function OnboardFields({
           />
           <TextField
             name="clientRut"
-            label="RUT de la organización (opcional)"
+            label="RUT de la organización"
+            placeholder="76.123.456-7"
+            autoComplete="off"
             maxLength={20}
             defaultValue={values.clientRut}
+            required
           />
         </>
       )}

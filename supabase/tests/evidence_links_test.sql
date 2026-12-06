@@ -22,7 +22,7 @@ create function pg_temp.hash(n int) returns text language sql as
 insert into auth.users (id) values ('00000000-0000-0000-0000-000000002901');
 insert into profiles (id, full_name, phone, role)
   values ('00000000-0000-0000-0000-000000002901', 'Ops', null, 'operaciones');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000029c1', 'Link Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000029c1', 'Link Org', '70000004-4');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
   values ('00000000-0000-0000-0000-0000000029b1', '00000000-0000-0000-0000-0000000029c1',
           '00000000-0000-0000-0000-000000002901', now(), 'Carga');

@@ -1,4 +1,5 @@
 // User onboarding rules (MVP-20). No runtime imports, so Vitest can run it.
+import { canonicalRut } from "../_shared/rut.ts";
 
 export type UserRole = "operaciones" | "cliente" | "conductor";
 
@@ -40,7 +41,7 @@ export type OnboardDeps = {
   log(operation: string, error: unknown): void;
 };
 
-type Field = "email" | "fullName" | "role" | "organization" | "phone";
+type Field = "email" | "fullName" | "role" | "organization" | "clientRut" | "phone";
 
 const ROLES: readonly string[] = ["operaciones", "cliente", "conductor"];
 // Stricter than Auth, which answers some malformed addresses with a server error.
@@ -87,16 +88,19 @@ function parseInput(body: unknown): { input: OnboardInput } | { field: Field } {
   if (role === "cliente") {
     const clientId = text(data.clientId);
     const clientName = text(data.clientName);
-    const clientRut = text(data.clientRut);
     const chosen = UUID.test(clientId) && !clientName;
-    const created =
-      !clientId && !!clientName && clientName.length <= MAX_LENGTH && clientRut.length <= 20;
+    const created = !clientId && !!clientName && clientName.length <= MAX_LENGTH;
     if (!chosen && !created) {
       return { field: "organization" };
     }
+    // A new organization is identified by a valid RUT, checked before anything is created.
+    const clientRut = created ? canonicalRut(data.clientRut) : null;
+    if (created && !clientRut) {
+      return { field: "clientRut" };
+    }
     input.clientId = chosen ? clientId.toLowerCase() : null;
     input.clientName = created ? clientName : null;
-    input.clientRut = created ? clientRut || null : null;
+    input.clientRut = clientRut;
   }
 
   if (role === "conductor") {

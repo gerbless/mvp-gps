@@ -47,7 +47,7 @@ Cubre la épica **E2 (Autenticación, usuarios y roles)** y las políticas RLS d
 La pantalla `/ops/users/new` envía los datos a la Edge Function `onboard-user` (`supabase/functions/onboard-user/`), que es la única que decide:
 
 1. Exige la sesión de un perfil `operaciones` activo.
-2. Valida los datos: email, nombre y rol; para `cliente`, una organización existente o el nombre de una nueva (RUT opcional); para `conductor`, teléfono en formato internacional (`+56912345678`).
+2. Valida los datos: email, nombre y rol; para `cliente`, una organización existente o el nombre de una nueva con su RUT chileno (obligatorio y válido; se guarda canónico); para `conductor`, teléfono en formato internacional (`+56912345678`).
 3. Busca si el email ya tiene cuenta (`account_id`). Es necesario comprobarlo antes: Auth, al invitar una cuenta pendiente, devuelve esa misma cuenta. Si la tiene, `release_orphan_account` la elimina solo cuando no tiene perfil, nunca fue activada, no está bloqueada y tiene más de 5 minutos, y el alta continúa (cada eliminación queda en el log de la función con el id de la cuenta y de la petición); si no, la rechaza.
 4. Envía la invitación y llama a `onboard_user_records`, que crea organización, perfil y conductor en una transacción.
 5. Si ese paso falla, o la invitación no da una respuesta clara pero la cuenta existe, la descarta con `discard_account`. Esa función comprueba y elimina en una sola operación, con el mismo bloqueo por cuenta que el guardado, así que nunca elimina una cuenta con perfil. Además, solo la elimina la petición que la creó (`onboarding_request` en los metadatos de la invitación).

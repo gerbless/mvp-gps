@@ -6,7 +6,7 @@ begin;
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000002881'), ('00000000-0000-0000-0000-000000002882'),
   ('00000000-0000-0000-0000-000000002883');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000028e1', 'Link Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000028e1', 'Link Org', '70000003-6');
 insert into profiles (id, full_name, phone, role, client_id) values
   ('00000000-0000-0000-0000-000000002881', 'Ops', null, 'operaciones', null),
   ('00000000-0000-0000-0000-000000002882', 'Client', null, 'cliente', '00000000-0000-0000-0000-0000000028e1'),

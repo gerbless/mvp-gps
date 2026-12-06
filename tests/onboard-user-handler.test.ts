@@ -28,6 +28,12 @@ const operationsInput = {
 };
 const driverInput = { ...operationsInput, role: "conductor", phone: "+56 9 1234 5678" };
 const clientInput = { ...operationsInput, role: "cliente", clientId: CLIENT_ID };
+const newOrganization = {
+  ...operationsInput,
+  role: "cliente",
+  clientName: "Nueva SA",
+  clientRut: "76.000.000-0",
+};
 
 function request(body: unknown, token: string | null = "caller-token", method = "POST") {
   return new Request("http://localhost/onboard-user", {
@@ -100,6 +106,12 @@ describe("validation", () => {
     ["organization", { ...clientInput, clientId: "not-an-id" }],
     ["organization", { ...clientInput, clientName: "Other" }],
     ["organization", { ...clientInput, clientId: undefined, clientName: "  " }],
+    ["clientRut", { ...newOrganization, clientRut: undefined }],
+    ["clientRut", { ...newOrganization, clientRut: "" }],
+    ["clientRut", { ...newOrganization, clientRut: "   " }],
+    ["clientRut", { ...newOrganization, clientRut: "76.000.000-1" }],
+    ["clientRut", { ...newOrganization, clientRut: "760000000" }],
+    ["clientRut", { ...newOrganization, clientRut: 76000000 }],
     ["phone", { ...driverInput, phone: "" }],
     ["phone", { ...driverInput, phone: "912345678" }],
   ])("rejects an invalid %s", async (field, input) => {
@@ -125,7 +137,7 @@ describe("validation", () => {
 
   it("asks the database whether a new organization name is taken", async () => {
     const { status, body, d } = await run(
-      { ...clientInput, clientId: undefined, clientName: " ACME build " },
+      { ...newOrganization, clientName: " ACME build " },
       deps({ organizationNameTaken: vi.fn(async () => true) }),
     );
     expect([status, body]).toEqual([409, { error: "organization_exists" }]);
@@ -190,7 +202,7 @@ describe("onboarding", () => {
       expect.objectContaining({
         clientId: null,
         clientName: "Nueva SA",
-        clientRut: "76.000.000-0",
+        clientRut: "76000000-0",
       }),
     );
   });
@@ -453,7 +465,7 @@ describe("an email that already has an account", () => {
       organizationNameTaken: vi.fn(async () => true),
     });
 
-    const { status } = await run({ ...clientInput, clientId: "", clientName: "Taken" }, d);
+    const { status } = await run({ ...newOrganization, clientId: "", clientName: "Taken" }, d);
 
     expect(status).toBe(409);
     expect(d.releaseAccount).not.toHaveBeenCalled();

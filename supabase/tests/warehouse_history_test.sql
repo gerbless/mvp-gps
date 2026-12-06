@@ -24,7 +24,7 @@ $$;
 insert into auth.users (id) values ('00000000-0000-0000-0000-000000003501');
 insert into profiles (id, full_name, phone, role)
   values ('00000000-0000-0000-0000-000000003501', 'Ops', null, 'operaciones');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000035c1', 'History Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000035c1', 'History Org', '70000022-2');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
   values ('00000000-0000-0000-0000-0000000035b1', '00000000-0000-0000-0000-0000000035c1',
           '00000000-0000-0000-0000-000000003501', now(), 'Carga');

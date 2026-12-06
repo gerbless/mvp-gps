@@ -20,7 +20,7 @@ end $$;
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000002801'), ('00000000-0000-0000-0000-000000002802'),
   ('00000000-0000-0000-0000-000000002803');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000028c1', 'History Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000028c1', 'History Org', '70000013-3');
 insert into profiles (id, full_name, phone, role) values
   ('00000000-0000-0000-0000-000000002801', 'Ops', null, 'operaciones'),
   ('00000000-0000-0000-0000-000000002802', 'Driver A', '+56911110021', 'conductor'),

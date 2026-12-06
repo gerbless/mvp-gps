@@ -33,7 +33,7 @@ insert into profiles (id, full_name, phone, role) values
   ('00000000-0000-0000-0000-000000003402', 'Driver', '+56911110034', 'conductor');
 insert into drivers (id) values ('00000000-0000-0000-0000-000000003402');
 insert into vehicles (id, plate) values ('00000000-0000-0000-0000-0000000034a1', 'DIS001');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000034c1', 'Dispatch Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000034c1', 'Dispatch Org', '70000020-6');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
   values ('00000000-0000-0000-0000-0000000034b1', '00000000-0000-0000-0000-0000000034c1',
           '00000000-0000-0000-0000-000000003401', now(), 'Carga');

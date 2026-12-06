@@ -67,7 +67,7 @@ begin
     raise exception 'operations profile missing';
   end if;
   if not exists (select 1 from clients where id = organization
-                 and name = 'Acme Build' and rut = '76.000.000-0') then
+                 and name = 'Acme Build' and rut = '76000000-0') then
     raise exception 'organization missing';
   end if;
   if (select count(*) from profiles where client_id = organization) <> 2 then
@@ -90,7 +90,7 @@ begin
   for attempt in
     select * from (values
       ('duplicate organization name', '23505',
-       $q$select onboard_user_records('00000000-0000-0000-0000-000000000205', 'X', 'cliente', p_client_name => 'ACME BUILD')$q$),
+       $q$select onboard_user_records('00000000-0000-0000-0000-000000000205', 'X', 'cliente', p_client_name => 'ACME BUILD', p_client_rut => '76.000.000-0')$q$),
       ('client without organization', '23514',
        $q$select onboard_user_records('00000000-0000-0000-0000-000000000205', 'X', 'cliente')$q$),
       ('client with two organizations', '22023',
@@ -106,7 +106,7 @@ begin
       ('account that already has a profile', 'LT001',
        $q$select onboard_user_records('00000000-0000-0000-0000-000000000201', 'X', 'cliente', p_client_name => 'Other')$q$),
       ('new organization for a missing account', '23503',
-       $q$select onboard_user_records(gen_random_uuid(), 'X', 'cliente', p_client_name => 'Orphan')$q$)
+       $q$select onboard_user_records(gen_random_uuid(), 'X', 'cliente', p_client_name => 'Orphan', p_client_rut => '76.000.000-0')$q$)
     ) as t(label, expected, query)
   loop
     state := null;
@@ -131,7 +131,7 @@ do $$
 declare
   spaced text;
 begin
-  insert into clients (name) values ('Spacing Test SA');
+  insert into clients (name, rut) values ('Spacing Test SA', '70000028-1');
   foreach spaced in array array[
     'spacing test sa', '  SPACING   Test SA ', E'Spacing\tTest\nSA\t', E'Spacing\u00a0Test SA\u00a0'
   ] loop
@@ -139,7 +139,7 @@ begin
       raise exception 'name not reported as taken: %', quote_literal(spaced);
     end if;
     begin
-      insert into clients (name) values (spaced);
+      insert into clients (name, rut) values (spaced, '70000029-K');
       raise exception 'duplicate name accepted: %', quote_literal(spaced);
     exception when unique_violation then
       null;

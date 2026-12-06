@@ -105,11 +105,15 @@ describe("onboarding fields", () => {
     expect(html).not.toContain('name="phone"');
   });
 
-  it("asks for the name and optional RUT of a new organization", () => {
+  it("asks for the name and the RUT of a new organization", () => {
     const html = fields({ role: "cliente", organization: "new", clientName: "Nueva SA" });
 
     expect(html).toContain('name="clientName"');
     expect(html).toContain('name="clientRut"');
+    expect(html).not.toContain("opcional");
+    expect(html).toMatch(
+      /<input[^>]*name="clientRut"[^>]*required|<input[^>]*required[^>]*name="clientRut"/,
+    );
     expect(html).toContain('value="Nueva SA"');
   });
 

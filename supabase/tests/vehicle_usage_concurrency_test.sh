@@ -73,7 +73,7 @@ insert into profiles (id, full_name, phone, role) values
   ('$loose', 'Race Loose', '+56911110013', 'conductor');
 insert into drivers (id) values ('$first'), ('$second');
 insert into vehicles (id, plate) values ('$car', 'RACE01'), ('$other_car', 'RACE02');
-insert into clients (id, name) values ('$client', 'Race Org');
+insert into clients (id, name, rut) values ('$client', 'Race Org', '70000017-6');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
 values ('$request', '$client', '$ops', now(), 'Race');
 SQL

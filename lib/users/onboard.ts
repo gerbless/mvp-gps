@@ -32,6 +32,7 @@ const INVALID_FIELDS = new Map([
   ["fullName", "Ingresa el nombre completo."],
   ["role", "Elige un rol."],
   ["organization", "Elige una organización o escribe el nombre de la nueva."],
+  ["clientRut", "Ingresa un RUT válido, por ejemplo 76.123.456-7."],
   ["phone", "Ingresa el teléfono en formato internacional, por ejemplo +56912345678."],
 ]);
 const REFUSALS = new Map([

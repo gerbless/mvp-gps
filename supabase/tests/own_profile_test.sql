@@ -10,7 +10,7 @@ insert into auth.users (id) values
   ('00000000-0000-0000-0000-000000000304'),  -- inactive client
   ('00000000-0000-0000-0000-000000000305');  -- account without profile
 
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000003c1', 'Profile client');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000003c1', 'Profile client', '70000009-5');
 
 insert into profiles (id, full_name, phone, role, client_id, active) values
   ('00000000-0000-0000-0000-000000000301', 'Ops', null, 'operaciones', null, true),

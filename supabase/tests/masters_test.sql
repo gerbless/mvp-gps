@@ -23,7 +23,7 @@ insert into auth.users (id) values
 insert into profiles (id, full_name, phone, role) values
   ('00000000-0000-0000-0000-000000002401', 'Ops', null, 'operaciones'),
   ('00000000-0000-0000-0000-000000002402', 'Driver', '+56911112222', 'conductor');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000024c1', 'Masters Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000024c1', 'Masters Org', '70000006-0');
 
 \echo 'every master table has a uuid key and a creation date'
 do $$
@@ -49,8 +49,8 @@ select pg_temp.refused($$update drivers set id = '00000000-0000-0000-0000-000000
 update profiles set full_name = 'Driver renamed' where id = '00000000-0000-0000-0000-000000002402';
 
 \echo 'names cannot be blank'
-select pg_temp.refused($$insert into clients (name) values ('   ')$$, '23514');
-select pg_temp.refused($$insert into clients (name) values (E'\t\n')$$, '23514');
+select pg_temp.refused($$insert into clients (name, rut) values ('   ', '70000030-3')$$, '23514');
+select pg_temp.refused($$insert into clients (name, rut) values (E'\t\n', '70000031-1')$$, '23514');
 select pg_temp.refused($$insert into sites (client_id, name) values ('00000000-0000-0000-0000-0000000024c1', ' ')$$, '23514');
 
 \echo 'a plate identifies one vehicle however it is written'
