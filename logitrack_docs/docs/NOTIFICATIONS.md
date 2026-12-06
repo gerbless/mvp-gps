@@ -66,8 +66,11 @@ Permite ver la evidencia de un viaje sin iniciar sesión.
 - Un enlace solo se puede **revocar**, una vez; no se alarga su vigencia ni se cambia su hash o su viaje.
 - Solo lectura, limitado a **un viaje**, **sin** datos personales del conductor y **sin** ubicación.
 - **Vigencia** configurable (p. ej. 90 días) y **revocable** por Operaciones; se puede generar uno nuevo.
-- Registrar accesos en `link_accesses`.
-- Se resuelve con una Edge Function / función `security definer` que recibe el token, valida hash + vigencia + no-revocado, y devuelve la evidencia (sirviendo archivos por URL firmada temporal).
+- Registrar accesos en `link_accesses` (lo hace `resolve_evidence_link`).
+- Se resuelve con una Edge Function que calcula el SHA-256 del token y llama a `resolve_evidence_link(hash)` con el rol de servicio; los archivos se sirven por URL firmada temporal (la Edge Function pública es de E8).
+- `resolve_evidence_link` (`security definer`, ejecutable solo por `service_role`) devuelve el código del viaje y su evidencia (identificador, etapa, tipo, ruta y fecha, de más antigua a más reciente). No devuelve conductor, vehículo, firmante, ubicación, cliente, autor ni hash de archivo.
+- Un enlace inexistente, vencido o revocado devuelve lo mismo (nada) y no registra acceso; la vigencia se mide con el reloj, no con el inicio de la transacción. Cada resolución válida registra un acceso en `link_accesses`, también si el viaje aún no tiene evidencia.
+- No limita el uso: el control de abuso (límite de consultas por enlace o por origen) queda para la Edge Function.
 
 Riesgo aceptado: un enlace reenviado puede llegar a terceros; por eso no incluye datos personales ni ubicación, y es revocable.
 

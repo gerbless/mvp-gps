@@ -223,6 +223,23 @@ pnpm exec supabase migration list --remote  # compara el historial local y remot
 
 **Nunca** ejecutar `db reset` contra el remoto: borra los datos y las cuentas.
 
+El aislamiento por rol y cliente y el enlace público de evidencia (MVP-28) terminan en `ALL RLS ISOLATION CHECKS PASSED` y `ALL EVIDENCE LINK RESOLUTION CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/rls_isolation_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/evidence_link_resolution_test.sql
+```
+
+Esta consulta lista las tablas de `public` que aún tienen un permiso de `anon`, `TRUNCATE` de `service_role` o no tienen RLS. Antes de aplicar la migración de MVP-28 a un proyecto con datos, sirve para ver qué se retira; después de aplicarla no debe devolver filas:
+
+```sql
+select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind in ('r', 'p')
+  and (has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+    or has_table_privilege('service_role', c.oid, 'TRUNCATE')
+    or not c.relrowsecurity);
+```
+
 ## Supabase Auth
 
 ### Invitar un usuario de prueba en local

@@ -166,19 +166,19 @@ select id, 'Nombre Apellido', 'operaciones' from auth.users where email = 'perso
 
 Habilitar RLS en todas las tablas de negocio y definir políticas. El `role` y el `client_id` se obtienen del perfil del usuario autenticado (`auth.uid()`).
 
-Helper recomendado (función `security definer`):
+Las políticas usan cuatro helpers `security definer` (`app_role()`, `app_client_id()`, `app_is_trip_client(trip_id)` y `app_is_trip_driver(trip_id)`); un perfil desactivado o sin perfil no tiene rol. Idea de cada uno:
 
 ```sql
 -- Devuelve el rol del usuario actual
-create or replace function current_role() returns user_role
-language sql stable security definer as $$
-  select role from profiles where id = auth.uid()
+create or replace function app_role() returns user_role
+language sql stable security definer set search_path = public, pg_temp as $$
+  select role from profiles where id = auth.uid() and active
 $$;
 
 -- Devuelve el client_id del usuario actual (null si no es cliente)
-create or replace function current_client_id() returns uuid
-language sql stable security definer as $$
-  select client_id from profiles where id = auth.uid()
+create or replace function app_client_id() returns uuid
+language sql stable security definer set search_path = public, pg_temp as $$
+  select client_id from profiles where id = auth.uid() and active
 $$;
 ```
 
@@ -189,14 +189,14 @@ Ejemplos de políticas:
 alter table trips enable row level security;
 
 create policy trips_ops_all on trips
-  for all using (current_role() = 'operaciones') with check (current_role() = 'operaciones');
+  for all using (app_role() = 'operaciones') with check (app_role() = 'operaciones');
 
 create policy trips_cliente_select on trips
-  for select using (current_role() = 'cliente' and client_id = current_client_id());
+  for select using (app_role() = 'cliente' and client_id = app_client_id());
 
 create policy trips_conductor_select on trips
   for select using (
-    current_role() = 'conductor'
+    app_role() = 'conductor'
     and driver_id = auth.uid()
   );
 ```
@@ -204,25 +204,48 @@ create policy trips_conductor_select on trips
 ```sql
 -- transport_requests: cliente solo las suyas
 create policy requests_cliente on transport_requests
-  for select using (current_role() = 'cliente' and client_id = current_client_id());
+  for select using (app_role() = 'cliente' and client_id = app_client_id());
 
+-- (la versión real, MVP-28, añade: estado 'enviada', sin motivo de rechazo y sitios propios)
 create policy requests_cliente_insert on transport_requests
-  for insert with check (current_role() = 'cliente' and client_id = current_client_id());
+  for insert with check (
+    app_role() = 'cliente' and client_id = app_client_id()
+    and created_by = auth.uid() and status = 'enviada' and reject_reason is null
+  );
 ```
 
 ```sql
 -- evidence: el conductor solo inserta en sus viajes; nadie actualiza/borra
 create policy evidence_conductor_insert on evidence
   for insert with check (
-    current_role() = 'conductor'
+    app_role() = 'conductor'
     and exists (select 1 from trips t where t.id = trip_id and t.driver_id = auth.uid())
   );
 -- (sin políticas de update/delete => inmutable para usuarios)
 ```
 
+Reglas añadidas en MVP-28, comprobadas por `supabase/tests/rls_isolation_test.sql`:
+
+- Un cliente solo crea solicitudes en estado `enviada`, sin motivo de rechazo y con sitios de su propia organización; aprobar o rechazar es de Operaciones.
+- Un conductor registra incidencias solo de sus viajes y a su propio nombre (`created_by = auth.uid()`), igual que la evidencia.
+- `anon` no tiene ningún permiso sobre las tablas de `public` (entra solo por Edge Functions o funciones `security definer`), y `service_role` no tiene `TRUNCATE`, que salta RLS y los triggers por fila. Ambos ajustes valen también para las tablas que se creen después.
+- Toda tabla de `public` debe tener RLS habilitado: la prueba de aislamiento falla si una no lo tiene.
+
+### Tablas nuevas: decidir RLS según el dato y quién lo usa
+
+Toda tabla nueva evalúa su RLS, sus permisos y sus políticas antes de mergearse, con las mismas reglas de arriba. No hay una plantilla única: la decisión depende del dato que guarda y de quién lo usa. Respóndelo en el PR:
+
+1. **¿Qué dato guarda y cuán sensible es?** Datos personales, de contacto o de ubicación se exponen al mínimo; un maestro sin datos personales puede ser más abierto.
+2. **¿Quién lo lee?** Solo Operaciones, también el cliente (¿por organización, o solo en ciertos estados?), también el conductor (¿solo en sus viajes?), o nadie salvo el servidor. Cada lector es una política `for select` con su condición de rol y de pertenencia, apoyada en `app_role()`, `app_client_id()`, `app_is_trip_client()` o `app_is_trip_driver()`.
+3. **¿Quién lo escribe y por qué camino?** Una política de `insert` solo si la persona debe escribir directamente, validando rol, pertenencia y autoría (`created_by = auth.uid()`) y los estados que no puede fijar. Si la regla tiene efectos o estados, va por una Edge Function con `service_role` y la tabla queda sin política de escritura.
+4. **¿Es inmutable?** Evidencia, eventos y accesos no se actualizan ni se borran: sin políticas de `update` o `delete`, más un trigger `prevent_mutation` si el servidor también debe respetarlo.
+5. **¿Cómo se aísla?** Lleva `client_id` (denormalizado, como en `trips`) o una clave que permita derivarlo, para que la política no necesite joins costosos ni abra datos de otro cliente aunque se manipule un identificador.
+6. **Permisos de tabla.** `anon` no recibe nada y `service_role` no recibe `TRUNCATE` (ya es así por defecto; no lo revierta una migración). Si algo debe ser público, va por una función `security definer` con `search_path = public, pg_temp`, `execute` solo para quien corresponde y un resultado que no incluya más de lo necesario, como `resolve_evidence_link`.
+7. **Prueba.** Agregar los casos de la tabla a `rls_isolation_test.sql`: lo que ve y lo que no ve cada rol, el intento con un identificador ajeno y las escrituras que debe rechazar. Una tabla sin política es válida (nadie la lee salvo el servidor) si es la decisión, y se anota en el PR.
+
 Notas:
 - Las escrituras que cambian estado del viaje pasan por **Edge Functions** con `service_role` (que omite RLS), pero la función revalida la autorización explícitamente antes de escribir.
-- El enlace público de evidencia **no** usa sesión: se resuelve con una función `security definer` que recibe el hash del token, valida vigencia/revocación y devuelve solo la evidencia de ese viaje (sin datos personales del conductor ni ubicación). Ver `NOTIFICATIONS.md`.
+- El enlace público de evidencia **no** usa sesión: se resuelve con `resolve_evidence_link(hash)` (`security definer`, solo `service_role`), que valida vigencia y revocación, registra el acceso y devuelve solo el código del viaje y su evidencia (sin datos personales del conductor ni ubicación). Ver `NOTIFICATIONS.md`.
 
 ## Criterios de aceptación clave (de Jira)
 
