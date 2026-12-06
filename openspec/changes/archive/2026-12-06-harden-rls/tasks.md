@@ -18,4 +18,4 @@
 
 ## 4. Remoto (requiere autorización)
 
-- [ ] 4.1 Leer los permisos actuales, comprobar con `db push --dry-run`, aplicar y verificar
+- [x] 4.1 Leer los permisos actuales, comprobar con `db push --dry-run`, aplicar y verificar
