@@ -1,9 +1,13 @@
 \set ON_ERROR_STOP off
 -- Setup correcto: auth.user -> profile (operaciones) -> client -> request -> trip
-insert into auth.users (id) values ('33333333-3333-3333-3333-333333333333');
+insert into auth.users (id) values
+  ('33333333-3333-3333-3333-333333333333'), ('44444444-4444-4444-4444-444444444444');
 insert into clients (id, name) values ('11111111-1111-1111-1111-111111111111','Besalco');
 insert into profiles (id, full_name, role) values
-  ('33333333-3333-3333-3333-333333333333','Op Uno','operaciones');
+  ('33333333-3333-3333-3333-333333333333','Op Uno','operaciones'),
+  ('44444444-4444-4444-4444-444444444444','Chofer Uno','conductor');
+insert into drivers (id) values ('44444444-4444-4444-4444-444444444444');
+insert into vehicles (id, plate) values ('55555555-5555-5555-5555-555555555555','SMTEST1');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description, status)
 values ('22222222-2222-2222-2222-222222222222',
         '11111111-1111-1111-1111-111111111111',
@@ -24,7 +28,8 @@ update trips set status='entregado' where id='aaaaaaaa-0000-0000-0000-0000000000
 
 \echo ''
 \echo '=== TEST 3: pendiente->asignado->aceptado->en_origen (espera en_origen) ==='
-update trips set status='asignado'  where id='aaaaaaaa-0000-0000-0000-000000000001';
+update trips set status='asignado', driver_id='44444444-4444-4444-4444-444444444444',
+  vehicle_id='55555555-5555-5555-5555-555555555555' where id='aaaaaaaa-0000-0000-0000-000000000001';
 update trips set status='aceptado'  where id='aaaaaaaa-0000-0000-0000-000000000001';
 update trips set status='en_origen' where id='aaaaaaaa-0000-0000-0000-000000000001';
 select status from trips where id='aaaaaaaa-0000-0000-0000-000000000001';

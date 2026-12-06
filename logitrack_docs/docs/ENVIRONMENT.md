@@ -126,6 +126,30 @@ select lower(btrim(regexp_replace(name, '[[:space:]\u00a0]+', ' ', 'g'))), count
 from clients group by 1 having count(*) > 1;
 ```
 
+Los maestros y el uso de vehículos (MVP-24) se comprueban igual y terminan en `ALL MASTER DATA CHECKS PASSED` y `ALL VEHICLE USAGE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/masters_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/vehicle_usage_test.sql
+bash supabase/tests/vehicle_usage_concurrency_test.sh
+```
+
+Antes de aplicar las migraciones de MVP-24 a un proyecto con datos, estas consultas no deben devolver filas:
+
+```sql
+select d.id from drivers d join profiles p using (id) where p.role <> 'conductor';
+select id from clients where name !~ '\S' union all select id from sites where name !~ '\S';
+select upper(regexp_replace(plate, '[^[:alnum:]]', '', 'g')), count(*) from vehicles group by 1 having count(*) > 1;
+select id from vehicles where plate !~ '[[:alnum:]]';
+select id from sites where (lat is null) <> (lng is null) or lat not between -90 and 90 or lng not between -180 and 180;
+select id from trips where status not in ('pendiente', 'cancelado', 'rechazado') and (driver_id is null or vehicle_id is null);
+select driver_id, count(*) from trips where status in ('aceptado', 'en_origen', 'en_transito', 'en_destino') group by 1 having count(*) > 1;
+select vehicle_id, count(*) from trips where status in ('aceptado', 'en_origen', 'en_transito', 'en_destino') group by 1 having count(*) > 1;
+select t.id from trips t where t.status = 'cerrado'
+  and not exists (select 1 from trip_events e where e.trip_id = t.id and e.to_status in ('entregado', 'no_entregado'))
+  and not exists (select 1 from evidence v where v.trip_id = t.id and v.stage = 'entrega' and v.kind = 'documento' and v.signer_name <> '');
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash

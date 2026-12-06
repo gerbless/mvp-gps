@@ -19,7 +19,9 @@ erDiagram
     transport_requests ||--o{ request_contacts : contactos
     transport_requests ||--o{ trips : genera
     profiles ||--o{ drivers : "es conductor"
-    drivers ||--o| vehicles : "vehículo asignado"
+    drivers ||--o{ driver_vehicle_assignments : "tiene o tuvo"
+    vehicles ||--o{ driver_vehicle_assignments : "asignado en"
+    trips ||--o| vehicle_usage : uso
     trips ||--o{ trip_events : historial
     trips ||--o{ evidence : evidencia
     trips ||--o{ incidents : incidencias
@@ -63,10 +65,10 @@ create table profiles (
 
 create table sites (
   id uuid primary key default gen_random_uuid(),
-  client_id uuid not null references clients(id),
-  name text not null,
+  client_id uuid not null references clients(id),  -- un cliente con sitios no se borra
+  name text not null,                              -- no puede quedar en blanco, igual que clients.name
   address text,
-  lat double precision,
+  lat double precision,                            -- lat y lng van juntas y dentro de rango, o no van
   lng double precision,
   created_at timestamptz not null default now()
 );
@@ -79,15 +81,52 @@ create type vehicle_kind as enum ('camion', 'tracto', 'semirremolque');
 
 create table vehicles (
   id uuid primary key default gen_random_uuid(),
-  plate text not null unique,
+  plate text not null unique,              -- única sin distinguir mayúsculas, espacios ni signos
   kind vehicle_kind not null default 'camion',
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
 
+-- Solo un perfil con rol 'conductor' tiene ficha, y conserva ese rol mientras la tenga.
 create table drivers (
   id uuid primary key references profiles(id) on delete cascade,
-  assigned_vehicle_id uuid references vehicles(id),
+  created_at timestamptz not null default now()
+);
+```
+
+### Asignación y uso de vehículos (MVP-24)
+
+Un conductor puede tener varios vehículos y un vehículo puede estar asignado a varios conductores. Hay dos historiales: quién **tenía asignado** un vehículo y quién lo **usó** en un viaje.
+
+```sql
+-- Operaciones asigna y quita. Quitar es cerrar la fila: nada se borra ni se reabre.
+create table driver_vehicle_assignments (
+  id uuid primary key default gen_random_uuid(),
+  driver_id uuid not null references drivers(id),
+  vehicle_id uuid not null references vehicles(id),
+  source text not null default 'manual',   -- 'viaje' si la creó la asignación de un viaje
+  assigned_at timestamptz not null default now(),
+  assigned_by uuid references profiles(id),
+  unassigned_at timestamptz,
+  unassigned_by uuid references profiles(id),
+  created_at timestamptz not null default now()
+);  -- una sola fila vigente por conductor y vehículo
+
+-- La escribe solo un trigger sobre trips: se abre al aceptar y se cierra al finalizar.
+create table vehicle_usage (
+  trip_id uuid primary key references trips(id),
+  request_id uuid not null references transport_requests(id),
+  driver_id uuid not null references drivers(id),
+  vehicle_id uuid not null references vehicles(id),
+  origin_site_id uuid references sites(id),
+  origin_name text,                        -- copia al aceptar, igual que las tres siguientes
+  origin_address text,
+  destination_site_id uuid references sites(id),
+  destination_name text,
+  destination_address text,
+  started_at timestamptz not null default now(),
+  ended_at timestamptz,
+  outcome trip_status,                     -- 'entregado' | 'no_entregado'
   created_at timestamptz not null default now()
 );
 ```
@@ -281,7 +320,7 @@ create table trip_positions (
 Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - **operaciones**: acceso completo.
 - **cliente**: solo filas con su `client_id`.
-- **conductor**: solo viajes donde es el conductor asignado, y la evidencia/eventos de esos viajes.
+- **conductor**: solo viajes donde es el conductor asignado, la evidencia/eventos de esos viajes, sus vehículos vigentes y su propio historial de asignaciones y usos.
 - **enlace público de evidencia**: no usa sesión; se resuelve por función acotada que recibe el hash del token.
 
 ## Invariantes aplicadas por triggers/funciones
@@ -290,5 +329,10 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - No se marca `en_transito` sin evidencia mínima de salida.
 - No se marca `entregado` sin evidencia de entrega (documento + nombre del firmante), salvo excepción autorizada.
 - `trip_events`, `evidence`, `warehouse_entry_events` son append-only.
+- Un viaje asignado tiene conductor y un solo vehículo; si el vehículo no está asignado al conductor, se asigna solo. Una asignación que usa un viaje sin finalizar no se puede quitar.
+- Un conductor y un vehículo tienen como máximo un viaje activo (`aceptado` a `en_destino`). Desde la aceptación no se cambian.
+- `vehicle_usage` registra cada uso y no se puede reescribir.
+- Solo un viaje `entregado` pasa a `cerrado`, y no se crea un viaje ya cerrado.
+- La cuenta de un conductor con historial de vehículos (o de quien lo asignó) no se puede borrar: se desactiva.
 - `updated_at` de `trips` se actualiza por trigger.
 - Idempotencia de notificaciones vía `dedupe_key`.

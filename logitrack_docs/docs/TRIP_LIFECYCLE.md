@@ -57,6 +57,16 @@ stateDiagram-v2
 
 La máquina se implementa como una **Edge Function** que valida la transición y, en conjunto con **triggers**, impide saltos inválidos. Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen y hora.
 
+### Conductor y vehículo (MVP-24)
+
+La base garantiza, aunque dos acciones lleguen a la vez:
+
+- Desde `asignado`, el viaje tiene conductor y un solo vehículo. Si el conductor no lo tenía asignado, se le asigna.
+- Un conductor puede tener varios viajes programados, pero no acepta otro sin finalizar el activo (`aceptado` a `en_destino`). Un vehículo tampoco está en dos viajes activos.
+- `entregado` y `no_entregado` finalizan el viaje. Solo un viaje `entregado` se puede cerrar: uno no entregado jamás cuenta como entregado.
+- Desde `aceptado` no se cambian conductor ni vehículo.
+- Cada aceptación abre un registro en `vehicle_usage`, con origen y destino, que se cierra al finalizar.
+
 ## Reglas de negocio (implementar en servidor)
 
 | ID | Regla |
