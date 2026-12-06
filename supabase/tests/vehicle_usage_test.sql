@@ -171,7 +171,12 @@ end $$;
 
 \echo 'finishing closes the use and frees driver and vehicle'
 insert into evidence (trip_id, stage, kind, storage_path) values
-  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'foto', '00000000-0000-0000-0000-0000000025d1/salida/1.jpg');
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'foto', '00000000-0000-0000-0000-0000000025d1/salida/1.jpg'),
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'foto', '00000000-0000-0000-0000-0000000025d1/salida/2.jpg'),
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'foto', '00000000-0000-0000-0000-0000000025d1/salida/3.jpg'),
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'foto', '00000000-0000-0000-0000-0000000025d1/salida/4.jpg'),
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'documento', '00000000-0000-0000-0000-0000000025d1/salida/guia.pdf'),
+  ('00000000-0000-0000-0000-0000000025d1', 'salida', 'video', '00000000-0000-0000-0000-0000000025d1/salida/360.mp4');
 select pg_temp.move('d1', 'en_origen');
 select pg_temp.move('d1', 'en_transito');
 select pg_temp.move('d1', 'en_destino');
@@ -190,8 +195,8 @@ select pg_temp.move('d1', 'cerrado');
 
 \echo 'a trip that is not delivered also ends the use'
 select pg_temp.move('d4', 'en_origen');
-insert into trip_exceptions (trip_id, reason, authorized_by) values
-  ('00000000-0000-0000-0000-0000000025d4', 'prueba', '00000000-0000-0000-0000-000000002501');
+insert into trip_exceptions (trip_id, reason, authorized_by, rule) values
+  ('00000000-0000-0000-0000-0000000025d4', 'prueba', '00000000-0000-0000-0000-000000002501', 'salida');
 select pg_temp.move('d4', 'en_transito');
 select pg_temp.move('d4', 'no_entregado');
 do $$
@@ -244,9 +249,11 @@ end $$;
 insert into driver_vehicle_assignments (driver_id, vehicle_id, assigned_by, assigned_at)
   values ('00000000-0000-0000-0000-000000002503', '00000000-0000-0000-0000-0000000025a4',
           '00000000-0000-0000-0000-000000002502', now() - interval '1 year');
-insert into trips (id, request_id, client_id, driver_id, vehicle_id, status) values
-  ('00000000-0000-0000-0000-0000000025d5', '00000000-0000-0000-0000-0000000025b1', '00000000-0000-0000-0000-0000000025c1',
-   '00000000-0000-0000-0000-000000002502', '00000000-0000-0000-0000-0000000025a3', 'asignado');
+-- A trip made through the API starts pendiente and is assigned afterwards (MVP-29).
+insert into trips (id, request_id, client_id) values
+  ('00000000-0000-0000-0000-0000000025d5', '00000000-0000-0000-0000-0000000025b1', '00000000-0000-0000-0000-0000000025c1');
+update trips set driver_id = '00000000-0000-0000-0000-000000002502', vehicle_id = '00000000-0000-0000-0000-0000000025a3',
+  status = 'asignado' where id = '00000000-0000-0000-0000-0000000025d5';
 do $$
 begin
   assert (select assigned_by = '00000000-0000-0000-0000-000000002501' from driver_vehicle_assignments

@@ -179,6 +179,7 @@ create table trips (
   status trip_status not null default 'pendiente',
   driver_id uuid references drivers(id),
   vehicle_id uuid references vehicles(id),
+  creation_key text,                                 -- idempotencia de la creación (MVP-29); única, no vacía, inmutable
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -221,9 +222,10 @@ create table incidents (
 create table trip_exceptions (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id),
-  reason text not null,
-  authorized_by uuid not null references profiles(id),
-  created_at timestamptz not null default now()
+  rule text not null check (rule in ('salida', 'entrega')),  -- la regla que libera (MVP-29)
+  reason text not null,                              -- con texto
+  authorized_by uuid not null references profiles(id), -- perfil activo de operaciones
+  created_at timestamptz not null default now()      -- la fija el servidor; la fila es inmutable
 );
 ```
 
@@ -344,8 +346,9 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 ## Invariantes aplicadas por triggers/funciones
 
 - Transiciones de `trips.status` validadas contra la máquina de estados (`TRIP_LIFECYCLE.md`).
-- No se marca `en_transito` sin evidencia mínima de salida.
-- No se marca `entregado` sin evidencia de entrega (documento + nombre del firmante), salvo excepción autorizada.
+- No se marca `en_transito` sin evidencia mínima de salida (4 fotos, 1 documento y 1 video de la etapa `salida`), salvo una excepción de `salida`.
+- Por la API, un viaje solo nace `pendiente`; la clave `creation_key` evita duplicarlo en un reintento.
+- No se marca `entregado` sin evidencia de entrega (documento + nombre del firmante), salvo una excepción de `entrega` autorizada.
 - `trip_events`, `evidence`, `warehouse_entry_events` son append-only.
 - Cada cambio de estado de un viaje (y su creación) inserta un `trip_event` por trigger, en la misma transacción. Un evento manual solo se acepta si su estado nuevo es el actual del viaje y su estado anterior es el último registrado.
 - `trip_assignments` solo la escribe la base: abre una asignación al asignar (`asignado` a `en_destino`) y la cierra al cambiar conductor o vehículo, al volver a `pendiente` y al llegar a `entregado`, `no_entregado` o `cancelado`. Solo hay una abierta por viaje.

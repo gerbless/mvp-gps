@@ -134,6 +134,19 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 bash supabase/tests/vehicle_usage_concurrency_test.sh
 ```
 
+Las reglas del viaje (MVP-29) terminan en `ALL TRIP RULE CHECKS PASSED` y `ALL TRIP RULES UPGRADE CHECKS PASSED`. La de actualización reinicia la base local:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/trip_rules_test.sql
+bash supabase/tests/trip_rules_upgrade_test.sh
+```
+
+Antes de aplicar la migración de MVP-29 a un proyecto con datos, esta consulta debe devolver 0 (cada excepción existente exige decidir a mano qué regla libera; si no, la migración se detiene):
+
+```sql
+select count(*) from trip_exceptions;
+```
+
 Antes de aplicar las migraciones de MVP-24 a un proyecto con datos, estas consultas no deben devolver filas:
 
 ```sql
