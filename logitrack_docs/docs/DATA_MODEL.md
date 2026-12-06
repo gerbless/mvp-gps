@@ -296,10 +296,11 @@ create table warehouse_entries (
   source warehouse_source not null,
   trip_id uuid references trips(id),          -- si source = viaje
   owner_name text not null,                    -- dueño de la carga
+  owner_rut text,
   owner_client_id uuid references clients(id), -- si aplica
   description text,
-  entered_at timestamptz not null default now(),
-  threshold_days int not null default 7,       -- umbral de permanencia
+  entered_at timestamptz not null default now(), -- la fecha la pone el servidor
+  threshold_days int not null default 7,       -- umbral de permanencia, mayor que 0
   status warehouse_status not null default 'en_stock',
   created_at timestamptz not null default now()
 );
@@ -307,8 +308,8 @@ create table warehouse_entries (
 create table warehouse_entry_events (
   id uuid primary key default gen_random_uuid(),
   entry_id uuid not null references warehouse_entries(id),
-  type text not null,
-  created_at timestamptz not null default now()
+  type text not null,                          -- ingreso | alerta | despachado | resuelto
+  created_at timestamptz not null default now() -- la fecha la pone el servidor
 );
 
 create table warehouse_dispatches (
@@ -353,6 +354,10 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - La fecha de `evidence`, `evidence_links`, `notifications` y `notification_attempts` la pone el servidor al insertar. En la evidencia, la ruta tiene texto y es única, y el firmante solo vale en un documento de la etapa `entrega`.
 - Un enlace de evidencia solo se puede revocar, una vez; no se borra, ni se alarga su vigencia, ni se cambia su hash o su viaje.
 - El estado de una notificación lo calcula la base con cada intento (`enviado` o `fallido`); nadie lo edita. `enviado` es terminal: la base rechaza otro intento, también si dos llegan a la vez. Una notificación no se edita ni se borra.
+- Un ingreso a bodega desde viaje exige el viaje, y uno de tercero no lo admite. Un viaje ingresa una sola vez y solo si está `entregado` o `cerrado`. La fecha de ingreso la pone el servidor; el origen, el viaje y las fechas no cambian, y un ingreso no se borra. El dueño y el RUT (si viene) llevan texto, y el umbral es mayor que 0.
+- Un ingreso nace `en_stock`, y solo sale a `resuelto` (a mano) o a `despachado` (al crear su despacho); ambos son finales.
+- Una carga se despacha una sola vez, solo desde `en_stock` y hacia un viaje distinto del de origen y que no esté `cancelado` ni `rechazado` (si se cancela después, el despacho se conserva). Crear el despacho pasa el ingreso a `despachado`, y los despachos son de solo inserción. Dos despachos, o un despacho y una resolución, a la vez dejan uno solo.
+- Los eventos `ingreso`, `despachado` y `resuelto` de un ingreso los registra la base; solo la alerta puede insertarse a mano, y solo sobre una carga en stock.
 - Un viaje asignado tiene conductor y un solo vehículo; si el vehículo no está asignado al conductor, se asigna solo. Una asignación que usa un viaje sin finalizar no se puede quitar.
 - Un conductor y un vehículo tienen como máximo un viaje activo (`aceptado` a `en_destino`). Desde la aceptación no se cambian.
 - `vehicle_usage` registra cada uso y no se puede reescribir.

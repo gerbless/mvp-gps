@@ -189,6 +189,30 @@ select id from notifications where recipient !~ '\S' or dedupe_key !~ '\S' or (e
 select id from notification_attempts where status = 'pendiente' or (status = 'fallido' and coalesce(error !~ '\S', true));
 ```
 
+La bodega (MVP-27) termina en `ALL WAREHOUSE ENTRY CHECKS PASSED`, `ALL WAREHOUSE DISPATCH CHECKS PASSED`, `ALL WAREHOUSE HISTORY CHECKS PASSED`, `ALL WAREHOUSE CONCURRENCY CHECKS PASSED` y `ALL WAREHOUSE UPGRADE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/warehouse_entries_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/warehouse_dispatches_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/warehouse_history_test.sql
+bash supabase/tests/warehouse_concurrency_test.sh
+bash supabase/tests/warehouse_upgrade_test.sh
+```
+
+La última reinicia la base local varias veces y tarda unos minutos.
+
+Antes de aplicar la migración de MVP-27 a un proyecto con datos, estas consultas no deben devolver filas:
+
+```sql
+select id from warehouse_entries where (source = 'viaje') <> (trip_id is not null) or owner_name !~ '\S' or (owner_rut is not null and owner_rut !~ '\S') or threshold_days <= 0;
+select trip_id from warehouse_entries where trip_id is not null group by trip_id having count(*) > 1;
+select e.id from warehouse_entries e join trips t on t.id = e.trip_id where t.status not in ('entregado', 'cerrado');
+select entry_id from warehouse_dispatches group by entry_id having count(*) > 1;
+select d.id from warehouse_dispatches d join warehouse_entries e on e.id = d.entry_id where e.trip_id = d.dispatch_trip_id;
+select e.id from warehouse_entries e where (e.status = 'despachado') <> exists (select 1 from warehouse_dispatches d where d.entry_id = e.id);
+select id from warehouse_entry_events where type not in ('ingreso', 'alerta', 'despachado', 'resuelto');
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash
