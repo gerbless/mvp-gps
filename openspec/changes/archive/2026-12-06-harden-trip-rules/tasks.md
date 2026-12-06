@@ -19,4 +19,4 @@
 
 ## 4. Remoto (requiere autorización)
 
-- [ ] 4.1 Contar excepciones y viajes existentes, comprobar con `db push --dry-run`, aplicar y verificar
+- [x] 4.1 Contar excepciones y viajes existentes, comprobar con `db push --dry-run`, aplicar y verificar
