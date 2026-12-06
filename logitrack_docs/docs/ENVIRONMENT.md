@@ -230,7 +230,7 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/evidence_link_resolution_test.sql
 ```
 
-Antes de aplicar la migración de MVP-28 a un proyecto con datos, esta consulta muestra qué permisos se retiran (`anon` y `TRUNCATE` de `service_role`); después de aplicarla no debe devolver filas:
+Esta consulta lista las tablas de `public` que aún tienen un permiso de `anon`, `TRUNCATE` de `service_role` o no tienen RLS. Antes de aplicar la migración de MVP-28 a un proyecto con datos, sirve para ver qué se retira; después de aplicarla no debe devolver filas:
 
 ```sql
 select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

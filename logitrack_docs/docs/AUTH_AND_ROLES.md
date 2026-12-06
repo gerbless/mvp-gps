@@ -206,8 +206,12 @@ create policy trips_conductor_select on trips
 create policy requests_cliente on transport_requests
   for select using (app_role() = 'cliente' and client_id = app_client_id());
 
+-- (la versión real, MVP-28, añade: estado 'enviada', sin motivo de rechazo y sitios propios)
 create policy requests_cliente_insert on transport_requests
-  for insert with check (app_role() = 'cliente' and client_id = app_client_id());
+  for insert with check (
+    app_role() = 'cliente' and client_id = app_client_id()
+    and created_by = auth.uid() and status = 'enviada' and reject_reason is null
+  );
 ```
 
 ```sql
