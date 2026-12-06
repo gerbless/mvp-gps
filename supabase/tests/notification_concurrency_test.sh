@@ -57,7 +57,7 @@ reset_rows() {
   sql <<SQL
 insert into auth.users (id) values ('$ops');
 insert into profiles (id, full_name, phone, role) values ('$ops', 'Race Ops', null, 'operaciones');
-insert into clients (id, name) values ('$client', 'Race Org');
+insert into clients (id, name, rut) values ('$client', 'Race Org', '70000007-9');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
 values ('$request', '$client', '$ops', now(), 'Race');
 insert into trips (id, request_id, client_id) values ('$trip', '$request', '$client');

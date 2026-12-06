@@ -2,7 +2,7 @@
 -- Setup correcto: auth.user -> profile (operaciones) -> client -> request -> trip
 insert into auth.users (id) values
   ('33333333-3333-3333-3333-333333333333'), ('44444444-4444-4444-4444-444444444444');
-insert into clients (id, name) values ('11111111-1111-1111-1111-111111111111','Besalco');
+insert into clients (id, name, rut) values ('11111111-1111-1111-1111-111111111111','Besalco', '70000012-5');
 insert into profiles (id, full_name, role) values
   ('33333333-3333-3333-3333-333333333333','Op Uno','operaciones'),
   ('44444444-4444-4444-4444-444444444444','Chofer Uno','conductor');

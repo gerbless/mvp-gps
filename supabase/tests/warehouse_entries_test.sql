@@ -24,7 +24,7 @@ insert into profiles (id, full_name, phone, role) values
   ('00000000-0000-0000-0000-000000003302', 'Driver', '+56911110033', 'conductor');
 insert into drivers (id) values ('00000000-0000-0000-0000-000000003302');
 insert into vehicles (id, plate) values ('00000000-0000-0000-0000-0000000033a1', 'WHE001');
-insert into clients (id, name) values ('00000000-0000-0000-0000-0000000033c1', 'Warehouse Org');
+insert into clients (id, name, rut) values ('00000000-0000-0000-0000-0000000033c1', 'Warehouse Org', '70000021-4');
 insert into transport_requests (id, client_id, created_by, pickup_at, cargo_description)
   values ('00000000-0000-0000-0000-0000000033b1', '00000000-0000-0000-0000-0000000033c1',
           '00000000-0000-0000-0000-000000003301', now(), 'Carga');

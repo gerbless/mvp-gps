@@ -141,6 +141,21 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 bash supabase/tests/trip_rules_upgrade_test.sh
 ```
 
+El RUT del cliente (MVP-30) termina en `ALL CLIENT RUT CHECKS PASSED` y `ALL CLIENT RUT UPGRADE CHECKS PASSED`. La de actualización reinicia la base local:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/client_rut_test.sql
+bash supabase/tests/client_rut_upgrade_test.sh
+```
+
+Antes de aplicar la migración de MVP-30 a un proyecto con datos, esta consulta no debe devolver filas. Cada cliente sin RUT chileno válido se completa a mano; si no, la migración se detiene (`LT318`). Los RUT válidos escritos con puntos o con `k` minúscula se dejan en su forma canónica solos. Despliega primero la función `onboard-user`: valida el RUT antes de crear la cuenta.
+
+```sql
+select id, name, rut from clients where not is_valid_rut(rut) or rut is null;
+```
+
+(En un proyecto sin la migración aún no existe `is_valid_rut`: cuenta a mano los clientes con `rut is null` o fuera del formato `^[0-9.]{7,10}-[0-9kK]$` y revisa el dígito verificador.)
+
 Antes de aplicar la migración de MVP-29 a un proyecto con datos, esta consulta debe devolver 0 (cada excepción existente exige decidir a mano qué regla libera; si no, la migración se detiene):
 
 ```sql

@@ -36,7 +36,7 @@ begin
 end $$;
 
 insert into auth.users (id) select pg_temp.uid(n) from generate_series(1, 9) n;
-insert into clients (id, name) values (pg_temp.uid(900), 'Rules org');
+insert into clients (id, name, rut) values (pg_temp.uid(900), 'Rules org', '70000015-K');
 insert into profiles (id, full_name, phone, role, client_id, active) values
   (pg_temp.uid(1), 'Ops', null, 'operaciones', null, true),
   (pg_temp.uid(2), 'Ops two', null, 'operaciones', null, true),

@@ -45,9 +45,12 @@ create type user_role as enum ('operaciones', 'cliente', 'conductor');
 create table clients (
   id uuid primary key default gen_random_uuid(),
   name text not null,
-  rut text,
+  rut text not null,   -- RUT chileno en forma canónica `76000000-0` (MVP-30)
   created_at timestamptz not null default now()
 );
+-- El RUT es obligatorio y válido: cuerpo de 7 u 8 dígitos, guion y dígito verificador (módulo 11, 0-9 o K).
+-- `canonical_rut` lo valida y lo deja canónico; la restricción `clients_rut_valid` y un trigger lo exigen.
+-- La pantalla lo muestra como `76.000.000-0`. El RUT no es único todavía (MVP-33).
 -- El nombre de la organización no se repite (MVP-20).
 -- organization_key: minúsculas y espaciado normalizado
 create unique index clients_name_unique on clients (organization_key(name));
@@ -352,6 +355,7 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - `trip_events`, `evidence`, `warehouse_entry_events` son append-only.
 - Cada cambio de estado de un viaje (y su creación) inserta un `trip_event` por trigger, en la misma transacción. Un evento manual solo se acepta si su estado nuevo es el actual del viaje y su estado anterior es el último registrado.
 - `trip_assignments` solo la escribe la base: abre una asignación al asignar (`asignado` a `en_destino`) y la cierra al cambiar conductor o vehículo, al volver a `pendiente` y al llegar a `entregado`, `no_entregado` o `cancelado`. Solo hay una abierta por viaje.
+- Un sitio no cambia de cliente (`LT317`): `sites.client_id` no se modifica después de crearlo.
 - Un viaje no se puede borrar: sus eventos y asignaciones son historial. Termina cancelado o cerrado.
 - Una solicitud `rechazada` exige `reject_reason`; los contactos exigen nombre y teléfono con texto.
 - La fecha de `evidence`, `evidence_links`, `notifications` y `notification_attempts` la pone el servidor al insertar. En la evidencia, la ruta tiene texto y es única, y el firmante solo vale en un documento de la etapa `entrega`.

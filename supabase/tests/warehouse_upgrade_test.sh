@@ -26,7 +26,7 @@ old_database() {
   "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
   sql <<SQL
 insert into auth.users (id) values ('$(id 01)'), ('$(id 02)');
-insert into clients (id, name) values ('$(id c1)', 'Upgrade Org');
+insert into clients (id, name, rut) values ('$(id c1)', 'Upgrade Org', '70000023-0');
 insert into profiles (id, full_name, phone, role) values
   ('$(id 01)', 'Ops', null, 'operaciones'),
   ('$(id 02)', 'Driver', '+56911110037', 'conductor');

@@ -24,7 +24,7 @@ id() {
 seed() {
   sql <<SQL
 insert into auth.users (id) values ('$(id 01)'), ('$(id 02)');
-insert into clients (id, name) values ('$(id c1)', 'Upgrade Org');
+insert into clients (id, name, rut) values ('$(id c1)', 'Upgrade Org', '70000014-1');
 insert into profiles (id, full_name, phone, role) values
   ('$(id 01)', 'Ops', null, 'operaciones'), ('$(id 02)', 'Driver', '+56900000009', 'conductor');
 insert into vehicles (id, plate) values ('$(id a1)', 'UPG001'), ('$(id a2)', 'UPG002'), ('$(id a3)', 'UPG003');

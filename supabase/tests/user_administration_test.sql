@@ -14,9 +14,9 @@ insert into auth.users (id, email, encrypted_password, email_confirmed_at) value
   ('00000000-0000-0000-0000-000000000705', 'driver@admin.test', '', now()),
   ('00000000-0000-0000-0000-000000000706', 'former@admin.test', 'hash', now()),
   ('00000000-0000-0000-0000-000000000707', 'orphan@admin.test', null, null);
-insert into clients (id, name) values
-  ('00000000-0000-0000-0000-0000000007c1', 'Admin Org One'),
-  ('00000000-0000-0000-0000-0000000007c2', 'Admin Org Two');
+insert into clients (id, name, rut) values
+  ('00000000-0000-0000-0000-0000000007c1', 'Admin Org One', '70000024-9'),
+  ('00000000-0000-0000-0000-0000000007c2', 'Admin Org Two', '70000025-7');
 insert into profiles (id, full_name, phone, role, client_id, active) values
   ('00000000-0000-0000-0000-000000000701', 'Boss', null, 'operaciones', null, true),
   ('00000000-0000-0000-0000-000000000702', 'Second', null, 'operaciones', null, true),
