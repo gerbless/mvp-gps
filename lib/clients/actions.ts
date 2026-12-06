@@ -170,7 +170,7 @@ export async function updateClientRecord(state: ClientState, data: FormData): Pr
   if (!updated?.length) {
     return { attempt, error: NOT_CHANGED_CLIENT, values };
   }
-  // The name also appears on the pages of its sites and on the user screens.
+  // The name also appears on the pages of its sites.
   revalidatePath("/ops/clients", "layout");
   return { attempt, done: "Datos guardados." };
 }

@@ -2,27 +2,13 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { ClientState } from "@/lib/clients/actions";
+import { formatRut } from "@/lib/rut";
+import { Field } from "./field";
 
 const initialState: ClientState = { attempt: 0 };
 
 type Action = (state: ClientState, data: FormData) => Promise<ClientState>;
-
-function Field({
-  name,
-  label,
-  defaultValue,
-  ...props
-}: { name: string; label: string } & React.ComponentProps<typeof Input>) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} defaultValue={defaultValue} {...props} />
-    </div>
-  );
-}
 
 // Creates or edits a client. `values` are the stored ones; after an answer the form is rebuilt
 // with what was typed so a refused attempt keeps it.
@@ -38,7 +24,10 @@ export function ClientForm({
   busy: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  const values = state.values ?? { name: client?.name ?? "", rut: client?.rut ?? "" };
+  const values = state.values ?? {
+    name: client?.name ?? "",
+    rut: client ? formatRut(client.rut) : "",
+  };
 
   return (
     <form action={formAction} className="flex flex-col gap-4">

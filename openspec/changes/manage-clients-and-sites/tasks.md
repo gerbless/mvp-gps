@@ -22,7 +22,7 @@
 - [x] 4.1 Mutaciones de la migración y de `lib/rut.ts`, con 0 sobrevivientes
 - [x] 4.2 Actualizar `DATA_MODEL.md`, `ENVIRONMENT.md` y `AUTH_AND_ROLES.md`
 - [x] 4.3 Reconstruir la base local y dejar en verde las pruebas SQL, de concurrencia y de actualización, y `prettier`, `eslint`, `tsc` y `vitest`
-- [ ] 4.4 Verificación independiente y revisión nativa
+- [x] 4.4 Verificación independiente y revisión nativa
 
 ## 5. Remoto (requiere autorización por operación)
 

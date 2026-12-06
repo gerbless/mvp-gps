@@ -136,12 +136,24 @@ describe("client page", () => {
     const html = await detail();
 
     expect(html).toContain('value="Acme Build"');
-    expect(html).toContain('value="76000000-0"');
+    expect(html).toContain('value="76.000.000-0"');
     expect(html).toContain("Patio Norte");
     expect(html).toContain("-33.45, -70.66");
     expect(html).toContain(`href="/ops/clients/${CLIENT.id}/sites/${SITE.id}"`);
     expect(html).toContain("Crear sitio");
     expect(html).toContain(`name="clientId" value="${CLIENT.id}"`);
+  });
+
+  it("gives every input of the two forms its own id, and each label points to one", async () => {
+    signedIn();
+
+    const html = await detail();
+    const ids = [...html.matchAll(/<input[^>]*\sid="([^"]+)"/g)].map((match) => match[1]);
+    const labelled = [...html.matchAll(/<label[^>]*\sfor="([^"]+)"/g)].map((match) => match[1]);
+
+    expect(ids.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(labelled.sort()).toEqual([...ids].sort());
   });
 
   it("says so when the client has no sites", async () => {
