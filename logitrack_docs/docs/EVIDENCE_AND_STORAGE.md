@@ -61,7 +61,8 @@ sequenceDiagram
 
 - Reintentar la subida ante fallo de red.
 - No perder evidencia si la subida se interrumpe: reflejar el estado por archivo y permitir reintento.
-- Idempotencia: subir el mismo archivo dos veces no debe duplicar la fila de `evidence` (usar una clave estable por archivo).
+- Idempotencia: subir el mismo archivo dos veces no debe duplicar la fila de `evidence`. La base lo respalda: `storage_path` es único, así que usa una ruta estable por archivo y trata el rechazo por ruta repetida como "ya subido".
+- La base fija la fecha de la evidencia al insertarla, exige una ruta con texto y acepta `signer_name` solo en el documento de la etapa de entrega.
 
 ## Criterios de aceptación clave (de Jira)
 
