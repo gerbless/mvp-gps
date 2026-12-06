@@ -55,7 +55,7 @@ stateDiagram-v2
 | (antes de salida) → cancelado | Operaciones | Motivo obligatorio |
 | en_transito/en_destino → no_entregado | Operaciones | Requiere incidencia registrada |
 
-La máquina se implementa como una **Edge Function** que valida la transición y, en conjunto con **triggers**, impide saltos inválidos. Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen y hora.
+La máquina se implementa como una **Edge Function** que valida la transición y, en conjunto con **triggers**, impide saltos inválidos. Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen y hora. La inserta la base por trigger, así que las Edge Functions no la repiten.
 
 ### Conductor y vehículo (MVP-24)
 
@@ -66,6 +66,12 @@ La base garantiza, aunque dos acciones lleguen a la vez:
 - `entregado` y `no_entregado` finalizan el viaje. Solo un viaje `entregado` se puede cerrar: uno no entregado jamás cuenta como entregado.
 - Desde `aceptado` no se cambian conductor ni vehículo.
 - Cada aceptación abre un registro en `vehicle_usage`, con origen y destino, que se cierra al finalizar.
+
+### Historial del viaje (MVP-25)
+
+- Crear un viaje y cada cambio de estado dejan un evento: `origen = 'system'` y el actor es `auth.uid()`. Si la transición la hace el rol de servicio, el actor queda nulo; las Edge Functions de E6 deberán pasarlo.
+- Una transición rechazada no deja evento.
+- `trip_assignments` guarda quién tuvo asignado el viaje y cuándo: se reasigna antes de aceptar sin perder la historia. Desde `aceptado` no cambia.
 
 ## Reglas de negocio (implementar en servidor)
 

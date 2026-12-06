@@ -23,6 +23,7 @@ erDiagram
     vehicles ||--o{ driver_vehicle_assignments : "asignado en"
     trips ||--o| vehicle_usage : uso
     trips ||--o{ trip_events : historial
+    trips ||--o{ trip_assignments : "asignado a"
     trips ||--o{ evidence : evidencia
     trips ||--o{ incidents : incidencias
     trips ||--o{ trip_exceptions : excepciones
@@ -148,7 +149,7 @@ create table transport_requests (
   pickup_at timestamptz not null,
   cargo_description text not null,
   status request_status not null default 'enviada',
-  reject_reason text,
+  reject_reason text,                                -- obligatorio si status = 'rechazada'
   created_at timestamptz not null default now()
 );
 
@@ -158,8 +159,8 @@ create table request_contacts (
   id uuid primary key default gen_random_uuid(),
   request_id uuid not null references transport_requests(id) on delete cascade,
   role contact_role not null,
-  name text not null,
-  phone text not null
+  name text not null,                                -- con al menos un carácter visible
+  phone text not null                                -- ídem
 );
 ```
 
@@ -182,7 +183,8 @@ create table trips (
   updated_at timestamptz not null default now()
 );
 
--- Append-only: historial de transiciones
+-- Append-only: historial de transiciones. Lo escribe la base (trigger en trips);
+-- un evento manual solo vale si es la siguiente transición real.
 create table trip_events (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id),
@@ -192,6 +194,20 @@ create table trip_events (
   source text,                                       -- 'web' | 'app' | 'system'
   created_at timestamptz not null default now()
 );
+
+-- Historial de asignaciones del viaje (MVP-25). Lo mantiene un trigger de trips.
+create table trip_assignments (
+  id uuid primary key default gen_random_uuid(),
+  trip_id uuid not null references trips(id),
+  driver_id uuid not null references drivers(id),
+  vehicle_id uuid not null references vehicles(id),
+  assigned_at timestamptz not null default now(),    -- la fija el servidor
+  assigned_by uuid references profiles(id),          -- auth.uid(); nulo si actúa el rol de servicio
+  released_at timestamptz,
+  check (released_at is null or released_at >= assigned_at)
+);
+-- una asignación abierta por viaje
+create unique index trip_assignments_one_open on trip_assignments (trip_id) where released_at is null;
 
 create table incidents (
   id uuid primary key default gen_random_uuid(),
@@ -329,10 +345,14 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - No se marca `en_transito` sin evidencia mínima de salida.
 - No se marca `entregado` sin evidencia de entrega (documento + nombre del firmante), salvo excepción autorizada.
 - `trip_events`, `evidence`, `warehouse_entry_events` son append-only.
+- Cada cambio de estado de un viaje (y su creación) inserta un `trip_event` por trigger, en la misma transacción. Un evento manual solo se acepta si su estado nuevo es el actual del viaje y su estado anterior es el último registrado.
+- `trip_assignments` solo la escribe la base: abre una asignación al asignar (`asignado` a `en_destino`) y la cierra al cambiar conductor o vehículo, al volver a `pendiente` y al llegar a `entregado`, `no_entregado` o `cancelado`. Solo hay una abierta por viaje.
+- Un viaje no se puede borrar: sus eventos y asignaciones son historial. Termina cancelado o cerrado.
+- Una solicitud `rechazada` exige `reject_reason`; los contactos exigen nombre y teléfono con texto.
 - Un viaje asignado tiene conductor y un solo vehículo; si el vehículo no está asignado al conductor, se asigna solo. Una asignación que usa un viaje sin finalizar no se puede quitar.
 - Un conductor y un vehículo tienen como máximo un viaje activo (`aceptado` a `en_destino`). Desde la aceptación no se cambian.
 - `vehicle_usage` registra cada uso y no se puede reescribir.
 - Solo un viaje `entregado` pasa a `cerrado`, y no se crea un viaje ya cerrado.
-- La cuenta de un conductor con historial de vehículos (o de quien lo asignó) no se puede borrar: se desactiva.
+- La cuenta de un conductor con historial de vehículos (o de quien asignó un viaje o un vehículo) no se puede borrar: se desactiva.
 - `updated_at` de `trips` se actualiza por trigger.
 - Idempotencia de notificaciones vía `dedupe_key`.

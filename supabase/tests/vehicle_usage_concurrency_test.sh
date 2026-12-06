@@ -36,11 +36,17 @@ remove_rows() {
 begin;
 alter table vehicle_usage disable trigger vehicle_usage_guard;
 alter table driver_vehicle_assignments disable trigger driver_vehicle_assignments_guard;
+alter table trip_assignments disable trigger trip_assignments_guard;
+alter table trip_events disable trigger trip_events_immutable;
 delete from vehicle_usage where request_id = '$request';
+delete from trip_assignments where trip_id in (select id from trips where request_id = '$request');
+delete from trip_events where trip_id in (select id from trips where request_id = '$request');
 delete from trips where request_id = '$request';
 delete from driver_vehicle_assignments where driver_id in ('$first', '$second', '$loose');
 alter table vehicle_usage enable trigger vehicle_usage_guard;
 alter table driver_vehicle_assignments enable trigger driver_vehicle_assignments_guard;
+alter table trip_assignments enable trigger trip_assignments_guard;
+alter table trip_events enable trigger trip_events_immutable;
 delete from transport_requests where id = '$request';
 delete from vehicles where id in ('$car', '$other_car');
 update profiles set password_pending = true where id = '$ops';

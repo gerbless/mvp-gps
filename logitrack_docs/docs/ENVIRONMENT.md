@@ -150,6 +150,23 @@ select t.id from trips t where t.status = 'cerrado'
   and not exists (select 1 from evidence v where v.trip_id = t.id and v.stage = 'entrega' and v.kind = 'documento' and v.signer_name <> '');
 ```
 
+Las solicitudes y el historial de viajes (MVP-25) terminan en `ALL REQUEST CHECKS PASSED` y `ALL TRIP HISTORY CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/requests_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/trip_history_test.sql
+bash supabase/tests/trip_history_upgrade_test.sh
+```
+
+La última prueba aplica la migración sobre datos creados antes de ella y termina en `ALL TRIP HISTORY UPGRADE CHECKS PASSED`. Reinicia la base local varias veces, así que no se corre con datos que se quieran conservar.
+
+Antes de aplicar la migración de MVP-25 a un proyecto con datos, estas consultas no deben devolver filas:
+
+```sql
+select id from transport_requests where status = 'rechazada' and (reject_reason is null or reject_reason !~ '\S');
+select id from request_contacts where name !~ '\S' or phone !~ '\S';
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash
