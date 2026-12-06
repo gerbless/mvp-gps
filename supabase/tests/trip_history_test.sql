@@ -136,8 +136,13 @@ end $$;
 
 \echo 'a finished trip has no open assignment'
 select pg_temp.move('d1', 'en_origen');
-insert into evidence (trip_id, stage, kind, storage_path)
-  values ('00000000-0000-0000-0000-0000000028d1', 'salida', 'foto', 'a/salida.jpg');
+insert into evidence (trip_id, stage, kind, storage_path) values
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'foto', 'a/salida.jpg'),
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'foto', 'a/salida2.jpg'),
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'foto', 'a/salida3.jpg'),
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'foto', 'a/salida4.jpg'),
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'documento', 'a/guia.pdf'),
+  ('00000000-0000-0000-0000-0000000028d1', 'salida', 'video', 'a/360.mp4');
 select pg_temp.move('d1', 'en_transito');
 select pg_temp.move('d1', 'en_destino');
 do $$
@@ -160,8 +165,13 @@ end $$;
 select pg_temp.trip('d3', '2', '1', 'asignado');
 select pg_temp.move('d3', 'aceptado');
 select pg_temp.move('d3', 'en_origen');
-insert into evidence (trip_id, stage, kind, storage_path)
-  values ('00000000-0000-0000-0000-0000000028d3', 'salida', 'foto', 'b/salida.jpg');
+insert into evidence (trip_id, stage, kind, storage_path) values
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'foto', 'b/salida.jpg'),
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'foto', 'b/salida2.jpg'),
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'foto', 'b/salida3.jpg'),
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'foto', 'b/salida4.jpg'),
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'documento', 'b/guia.pdf'),
+  ('00000000-0000-0000-0000-0000000028d3', 'salida', 'video', 'b/360.mp4');
 select pg_temp.move('d3', 'en_transito');
 select pg_temp.move('d3', 'en_destino');
 insert into evidence (trip_id, stage, kind, storage_path, signer_name)

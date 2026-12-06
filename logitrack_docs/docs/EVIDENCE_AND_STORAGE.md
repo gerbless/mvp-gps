@@ -15,7 +15,7 @@ Capturar fotos y video íntegros y atribuibles de cada salida y entrega, desde e
 | `entrega` | Foto o escaneo del documento físico firmado + **nombre de quien firma** |
 | `ruta` | Reporte de novedad con foto (opcional) |
 
-- La **evidencia mínima de salida** es requisito para pasar a `en_transito`.
+- La **evidencia mínima de salida** es requisito para pasar a `en_transito`. La base la comprueba con `departure_evidence_complete(trip_id)`: al menos **4 fotos, 1 documento (guía de despacho) y 1 video** de la etapa `salida`. Distinguir qué lado muestra cada foto exige un dato que la evidencia aún no guarda; se agrega en E7 y se cambia el umbral en esa sola función.
 - La **evidencia de entrega** (documento + firmante) es requisito para `entregado`, salvo excepción autorizada.
 
 ## Captura en el navegador

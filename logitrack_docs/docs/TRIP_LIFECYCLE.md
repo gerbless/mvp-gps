@@ -81,20 +81,21 @@ La base garantiza, aunque dos acciones lleguen a la vez:
 | RB-02 | El cliente solo ve datos de su organización. |
 | RB-03 | Una solicitud aprobada origina uno o más viajes; el viaje es la unidad de ejecución. |
 | RB-04 | No asignar recursos inactivos. |
-| RB-05 | Una excepción requiere permiso, motivo, autor y fecha; queda auditada. |
+| RB-05 | Una excepción requiere permiso, motivo, autor y fecha; queda auditada. Declara la regla que libera (`salida` o `entrega`), solo libera esa, la autoriza un perfil activo de Operaciones a su propio nombre y no se modifica ni se borra. |
 | RB-06 | Un viaje solo está aceptado si el conductor lo confirma. |
 | RB-07 | Sin evidencia mínima de salida no se marca `en_transito`, salvo excepción. |
 | RB-08 | La evidencia no se sobrescribe ni se borra por usuarios. |
 | RB-09 | El aviso de llegada se envía al registrarse y alerta a Operaciones; salida y entrega, al terminar de subir su evidencia. |
 | RB-10 | Cada transición registra estado anterior/nuevo, actor, hora y origen. |
-| RB-11 | Reintentos no duplican viajes, archivos, eventos ni mensajes (idempotencia). |
+| RB-11 | Reintentos no duplican viajes, archivos, eventos ni mensajes (idempotencia). Un viaje lleva una clave de creación (`creation_key`, única e inmutable) que el creador repite en cada intento; una clave repetida significa «ya existe». |
 | RB-13 | Fechas en UTC; se muestran en la zona configurada (America/Santiago). |
 | RB-18 | Se registra el nombre de quien firma; si no hay firma, incidente + excepción autorizada. |
 
 ## Incidencias y excepciones
 
 - **Incidencia**: hecho registrado durante el viaje (p. ej. daño, responsable ausente). Puede ser requisito para pasar a `no_entregado`.
-- **Excepción**: autorización de Operaciones para saltarse una regla (p. ej. entregar sin documento firmado). Queda auditada (autor, motivo, fecha) en `trip_exceptions`.
+- **Excepción**: autorización de Operaciones para saltarse una regla (p. ej. entregar sin documento firmado). Queda auditada (regla, autor, motivo, fecha) en `trip_exceptions`. Una excepción de `salida` no libera la entrega y al revés.
+- **Nacimiento del viaje**: quien crea un viaje por la API (Operaciones con su sesión o el servidor) lo crea `pendiente`; los demás estados se alcanzan por transición. Solo el dueño de la base (migraciones, SQL directo, datos de prueba) puede insertar en otro estado.
 
 ## Cierre
 

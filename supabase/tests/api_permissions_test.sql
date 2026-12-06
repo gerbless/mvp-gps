@@ -32,8 +32,8 @@ insert into trips (id, request_id, client_id, driver_id, vehicle_id, status) val
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b1',
    '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a2',
    '00000000-0000-0000-0000-0000000000f2', 'en_origen');
-insert into trip_exceptions (trip_id, reason, authorized_by)
-values ('00000000-0000-0000-0000-0000000000d1', 'Test', '00000000-0000-0000-0000-00000000000a');
+insert into trip_exceptions (trip_id, reason, authorized_by, rule)
+values ('00000000-0000-0000-0000-0000000000d1', 'Test', '00000000-0000-0000-0000-00000000000a', 'salida');
 
 \echo 'security definer functions keep pg_temp last'
 do $$
@@ -79,7 +79,7 @@ set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 do $$
 begin
-  perform trip_has_exception('00000000-0000-0000-0000-0000000000d1');
+  perform trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida');
   raise exception 'FAIL: anonymous caller ran trip_has_exception';
 exception
   when insufficient_privilege then null;
@@ -95,7 +95,7 @@ begin
   foreach person in array array['0b', '0e', 'a1', 'a2'] loop
     perform set_config('request.jwt.claims',
       format('{"sub":"00000000-0000-0000-0000-0000000000%s","role":"authenticated"}', person), true);
-    assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1'),
+    assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'),
       'FAIL: ' || person || ' learned about an exception';
   end loop;
 end $$;
@@ -104,7 +104,7 @@ end $$;
 set local request.jwt.claims = '{"role":"authenticated"}';
 do $$
 begin
-  assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1'),
+  assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'),
     'FAIL: a token without a person learned about an exception';
 end $$;
 
@@ -112,7 +112,7 @@ end $$;
 set local request.jwt.claims = '';
 do $$
 begin
-  assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1'),
+  assert not trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'),
     'FAIL: a request without claims learned about an exception';
 end $$;
 
@@ -136,7 +136,7 @@ end $$;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}';
 do $$
 begin
-  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1'), 'FAIL: operations cannot see it';
+  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'), 'FAIL: operations cannot see it';
   update trips set status = 'en_transito' where id = '00000000-0000-0000-0000-0000000000d1';
   assert (select status from trips where id = '00000000-0000-0000-0000-0000000000d1') = 'en_transito',
     'FAIL: the exception no longer allows the transition';
@@ -147,7 +147,7 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 do $$
 begin
-  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1'), 'FAIL: service role cannot see it';
+  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'), 'FAIL: service role cannot see it';
 end $$;
 
 \echo 'direct SQL without an API role is the server'
@@ -155,7 +155,7 @@ reset role;
 set local request.jwt.claims = '';
 do $$
 begin
-  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1'), 'FAIL: direct SQL cannot see it';
+  assert trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'), 'FAIL: direct SQL cannot see it';
 end $$;
 
 rollback;

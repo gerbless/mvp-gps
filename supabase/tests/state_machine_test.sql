@@ -40,8 +40,13 @@ update trips set status='en_transito' where id='aaaaaaaa-0000-0000-0000-00000000
 
 \echo ''
 \echo '=== TEST 5: con evidencia de salida, en_transito y en_destino (espera en_destino) ==='
-insert into evidence (trip_id, stage, kind, storage_path)
-values ('aaaaaaaa-0000-0000-0000-000000000001','salida','foto','aaaaaaaa-0000-0000-0000-000000000001/salida/1.jpg');
+insert into evidence (trip_id, stage, kind, storage_path) values
+('aaaaaaaa-0000-0000-0000-000000000001','salida','foto','aaaaaaaa-0000-0000-0000-000000000001/salida/1.jpg'),
+('aaaaaaaa-0000-0000-0000-000000000001','salida','foto','aaaaaaaa-0000-0000-0000-000000000001/salida/2.jpg'),
+('aaaaaaaa-0000-0000-0000-000000000001','salida','foto','aaaaaaaa-0000-0000-0000-000000000001/salida/3.jpg'),
+('aaaaaaaa-0000-0000-0000-000000000001','salida','foto','aaaaaaaa-0000-0000-0000-000000000001/salida/4.jpg'),
+('aaaaaaaa-0000-0000-0000-000000000001','salida','documento','aaaaaaaa-0000-0000-0000-000000000001/salida/guia.pdf'),
+('aaaaaaaa-0000-0000-0000-000000000001','salida','video','aaaaaaaa-0000-0000-0000-000000000001/salida/360.mp4');
 update trips set status='en_transito' where id='aaaaaaaa-0000-0000-0000-000000000001';
 update trips set status='en_destino'  where id='aaaaaaaa-0000-0000-0000-000000000001';
 select status from trips where id='aaaaaaaa-0000-0000-0000-000000000001';
