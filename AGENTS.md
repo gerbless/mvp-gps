@@ -28,7 +28,7 @@ Este documento explica cómo un agente debe trabajar sobre este repositorio y c�
 
 1. Crear rama `feat/MVP-<n>-...`.
 2. Implementar siguiendo el documento de arquitectura correspondiente.
-3. Si tocas el esquema: agregar migración + RLS + (si aplica) trigger/función.
+3. Si tocas el esquema: agregar migración + RLS + (si aplica) trigger/función. Toda tabla nueva decide su RLS, permisos y políticas según el dato que guarda y quién lo usa (ver «Tablas nuevas» en `./logitrack_docs/docs/AUTH_AND_ROLES.md`) y suma sus casos a `supabase/tests/rls_isolation_test.sql`.
 4. Si es una acción con efectos o reglas: implementarla en una **Edge Function**, no en el cliente.
 5. Añadir/actualizar pruebas de las reglas críticas.
 6. Verificar `supabase db reset` y las verificaciones del CI (`lint`, `format:check`, `typecheck`, `test`, `build`).

@@ -69,7 +69,7 @@ Planificado, aún no existe: `lib/domain/` para la máquina de estados, los tipo
 
 - [ ] Cumple los criterios de aceptación del ticket.
 - [ ] Migraciones (si aplica) aplican limpio sobre base nueva (`supabase db reset`).
-- [ ] RLS correcta para las tablas tocadas.
+- [ ] RLS correcta para las tablas tocadas. Una tabla nueva decide RLS, permisos y políticas según el dato que guarda y quién lo usa (guía en `AUTH_AND_ROLES.md`, «Tablas nuevas»), con sus casos en `rls_isolation_test.sql`.
 - [ ] El CI pasa.
 - [ ] Sin secretos en el código.
 - [ ] PR enlaza el ticket y resume la decisión; supuestos documentados.
