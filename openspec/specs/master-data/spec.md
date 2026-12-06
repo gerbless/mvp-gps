@@ -43,3 +43,14 @@ La base SHALL rechazar nombres en blanco, patentes vacías o repetidas y coorden
 - **WHEN** se guarda un sitio con una sola coordenada, o con latitud fuera de -90 a 90 o longitud fuera de -180 a 180
 - **THEN** la base lo rechaza
 
+### Requirement: Un sitio no cambia de cliente
+Un sitio SHALL pertenecer al mismo cliente durante toda su vida, porque solicitudes y viajes lo referencian.
+
+#### Scenario: Cambiar el cliente de un sitio
+- **WHEN** se intenta actualizar el cliente de un sitio, también con SQL directo
+- **THEN** la base lo rechaza y el sitio conserva su cliente
+
+#### Scenario: Actualizar otros datos del sitio
+- **WHEN** se actualiza el nombre, la dirección o las coordenadas de un sitio sin tocar su cliente
+- **THEN** se acepta
+

@@ -26,6 +26,6 @@
 
 ## 5. Remoto (requiere autorización por operación)
 
-- [ ] 5.1 Leer en solo lectura cuántos clientes no tienen RUT válido
-- [ ] 5.2 Desplegar la Edge Function `onboard-user`
-- [ ] 5.3 Comprobar con `db push --dry-run`, aplicar la migración y verificar
+- [x] 5.1 Leer en solo lectura cuántos clientes no tienen RUT válido
+- [x] 5.2 Desplegar la Edge Function `onboard-user`
+- [x] 5.3 Comprobar con `db push --dry-run`, aplicar la migración y verificar
