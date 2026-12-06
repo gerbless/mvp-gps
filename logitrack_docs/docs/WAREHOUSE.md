@@ -22,7 +22,13 @@ Desde cualquiera de los dos, Operaciones puede **despachar**: crear una nueva so
 
 ## Estados de una carga en bodega
 
-`en_stock → despachado` (o `resuelto` si se cierra por otra vía).
+`en_stock → despachado` (o `resuelto` si se cierra por otra vía). Los dos son finales: una carga despachada o resuelta no vuelve a stock.
+
+- El ingreso nace `en_stock`, con la fecha del servidor (no hay ingreso con fecha retroactiva).
+- Un ingreso desde viaje solo se acepta si el viaje está `entregado` o `cerrado`, y un viaje ingresa una sola vez.
+- Operaciones marca `resuelto` a mano. `despachado` lo pone la base al crear el despacho: una carga se despacha una sola vez, solo desde `en_stock` y hacia un viaje distinto del de origen y que no esté `cancelado` ni `rechazado`. Si el viaje de salida se cancela después, el despacho se conserva y Operaciones decide qué hacer con la carga. No hay entregas parciales.
+- La base registra sola los eventos `ingreso`, `despachado` y `resuelto`. La función de alertas (E10) solo inserta eventos `alerta`, y únicamente sobre cargas en stock.
+- Un ingreso no se borra, y su origen, su viaje y sus fechas no cambian; el dueño, el RUT, la descripción y el umbral sí se corrigen.
 
 ## Alerta de permanencia
 
