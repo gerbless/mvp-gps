@@ -167,6 +167,28 @@ select id from transport_requests where status = 'rechazada' and (reject_reason 
 select id from request_contacts where name !~ '\S' or phone !~ '\S';
 ```
 
+La evidencia, los enlaces y las notificaciones (MVP-26) terminan en `ALL EVIDENCE INTEGRITY CHECKS PASSED`, `ALL EVIDENCE LINK CHECKS PASSED`, `ALL NOTIFICATION DELIVERY CHECKS PASSED`, `ALL NOTIFICATION CONCURRENCY CHECKS PASSED` y `ALL EVIDENCE AND NOTIFICATION UPGRADE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/evidence_integrity_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/evidence_links_test.sql
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/notification_delivery_test.sql
+bash supabase/tests/notification_concurrency_test.sh
+bash supabase/tests/evidence_notifications_upgrade_test.sh
+```
+
+La última reinicia la base local varias veces, como la de MVP-25.
+
+Antes de aplicar la migración de MVP-26 a un proyecto con datos, estas consultas no deben devolver filas:
+
+```sql
+select id from evidence where storage_path !~ '\S' or (signer_name is not null and not (stage = 'entrega' and kind = 'documento' and signer_name ~ '\S'));
+select storage_path from evidence group by storage_path having count(*) > 1;
+select id from evidence_links where token_hash !~ '^[0-9a-f]{64}$' or expires_at <= created_at;
+select id from notifications where recipient !~ '\S' or dedupe_key !~ '\S' or (event <> 'bodega_alerta' and trip_id is null);
+select id from notification_attempts where status = 'pendiente' or (status = 'fallido' and coalesce(error !~ '\S', true));
+```
+
 Aplicar en remoto (requiere `pnpm exec supabase login` y `pnpm exec supabase link`):
 
 ```bash

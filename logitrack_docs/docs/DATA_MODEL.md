@@ -239,19 +239,19 @@ create table evidence (
   trip_id uuid not null references trips(id),
   stage evidence_stage not null,
   kind evidence_kind not null,
-  storage_path text not null,
-  signer_name text,                 -- solo para documento de entrega
+  storage_path text not null unique, -- con texto; una ruta no se repite, ni entre viajes
+  signer_name text,                 -- solo en el documento de la etapa entrega, con texto
   created_by uuid references profiles(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now() -- la fecha la pone el servidor
 );
 
 create table evidence_links (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id),
-  token_hash text not null,         -- se guarda el hash, no el token
-  expires_at timestamptz not null,
-  revoked_at timestamptz,
-  created_at timestamptz not null default now()
+  token_hash text not null unique,  -- SHA-256 en hexadecimal minúscula (64); no se guarda el token
+  expires_at timestamptz not null,  -- posterior a created_at
+  revoked_at timestamptz,           -- solo pasa de nulo a la hora del servidor, una vez
+  created_at timestamptz not null default now() -- la fecha la pone el servidor
 );
 
 create table link_accesses (
@@ -266,21 +266,22 @@ create type notify_status   as enum ('pendiente', 'enviado', 'fallido');
 
 create table notifications (
   id uuid primary key default gen_random_uuid(),
-  trip_id uuid references trips(id),
+  trip_id uuid references trips(id), -- obligatorio salvo en la alerta de bodega
   channel notify_channel not null,
   event notify_event not null,
-  recipient text not null,
-  status notify_status not null default 'pendiente',
-  dedupe_key text unique,           -- idempotencia
-  created_at timestamptz not null default now()
+  recipient text not null,          -- con texto
+  status notify_status not null default 'pendiente', -- lo calculan los intentos
+  dedupe_key text not null unique,  -- idempotencia; con texto
+  created_at timestamptz not null default now() -- la fecha la pone el servidor
 );
 
+-- Append-only
 create table notification_attempts (
   id uuid primary key default gen_random_uuid(),
   notification_id uuid not null references notifications(id),
-  status notify_status not null,
-  error text,
-  attempted_at timestamptz not null default now()
+  status notify_status not null,    -- solo enviado o fallido
+  error text,                       -- obligatorio, con texto, si el intento falló
+  attempted_at timestamptz not null default now() -- la fecha la pone el servidor
 );
 ```
 
@@ -349,6 +350,9 @@ Ver `AUTH_AND_ROLES.md` para el detalle de políticas. Resumen:
 - `trip_assignments` solo la escribe la base: abre una asignación al asignar (`asignado` a `en_destino`) y la cierra al cambiar conductor o vehículo, al volver a `pendiente` y al llegar a `entregado`, `no_entregado` o `cancelado`. Solo hay una abierta por viaje.
 - Un viaje no se puede borrar: sus eventos y asignaciones son historial. Termina cancelado o cerrado.
 - Una solicitud `rechazada` exige `reject_reason`; los contactos exigen nombre y teléfono con texto.
+- La fecha de `evidence`, `evidence_links`, `notifications` y `notification_attempts` la pone el servidor al insertar. En la evidencia, la ruta tiene texto y es única, y el firmante solo vale en un documento de la etapa `entrega`.
+- Un enlace de evidencia solo se puede revocar, una vez; no se borra, ni se alarga su vigencia, ni se cambia su hash o su viaje.
+- El estado de una notificación lo calcula la base con cada intento (`enviado` o `fallido`); nadie lo edita. `enviado` es terminal: la base rechaza otro intento, también si dos llegan a la vez. Una notificación no se edita ni se borra.
 - Un viaje asignado tiene conductor y un solo vehículo; si el vehículo no está asignado al conductor, se asigna solo. Una asignación que usa un viaje sin finalizar no se puede quitar.
 - Un conductor y un vehículo tienen como máximo un viaje activo (`aceptado` a `en_destino`). Desde la aceptación no se cambian.
 - `vehicle_usage` registra cada uso y no se puede reescribir.

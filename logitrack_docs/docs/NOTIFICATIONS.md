@@ -38,7 +38,8 @@ Ver evidencia: {{5}}
 ## Idempotencia y reintentos
 
 - Cada notificación tiene una `dedupe_key` (p. ej. `trip_id:evento:canal`) única: un reintento no crea un mensaje nuevo.
-- Registrar cada intento en `notification_attempts` (status + error).
+- Registrar cada intento en `notification_attempts` (status + error). Es lo único que escribe la función de envío: la base actualiza `notifications.status` con cada intento, y la función no lo edita.
+- Un intento es `enviado` o `fallido`, y uno fallido trae el error. Una notificación `enviado` no admite más intentos, así que un reintento nunca duplica el mensaje, tampoco si dos llegan a la vez.
 - Reintentar automáticamente ante fallo del proveedor.
 - Operaciones debe poder **ver qué avisos fallaron**.
 
@@ -61,7 +62,8 @@ sequenceDiagram
 
 Permite ver la evidencia de un viaje sin iniciar sesión.
 
-- Token **no adivinable**; en la base se guarda solo su **hash** (`evidence_links.token_hash`).
+- Token **no adivinable**; en la base se guarda solo su **hash** (`evidence_links.token_hash`), un SHA-256 en hexadecimal minúscula de 64 caracteres. La base rechaza cualquier otro valor; generar el token y calcular el hash es trabajo de la función que crea el enlace.
+- Un enlace solo se puede **revocar**, una vez; no se alarga su vigencia ni se cambia su hash o su viaje.
 - Solo lectura, limitado a **un viaje**, **sin** datos personales del conductor y **sin** ubicación.
 - **Vigencia** configurable (p. ej. 90 días) y **revocable** por Operaciones; se puede generar uno nuevo.
 - Registrar accesos en `link_accesses`.
