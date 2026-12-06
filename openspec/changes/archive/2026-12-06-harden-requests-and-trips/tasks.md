@@ -17,4 +17,4 @@
 
 ## 4. Remoto (requiere autorización)
 
-- [ ] 4.1 Comprobar que las solicitudes y contactos existentes cumplen las reglas, revisar con `db push --dry-run` y aplicar
+- [x] 4.1 Comprobar que las solicitudes y contactos existentes cumplen las reglas, revisar con `db push --dry-run` y aplicar
