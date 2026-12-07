@@ -81,7 +81,7 @@ Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm
 - Crear una nueva: `pnpm exec supabase migration new <nombre>`.
 - Una migración ya aplicada en remoto no se edita: la corrección va en una migración nueva.
 - `pnpm db:reset` reconstruye la base local desde cero (migraciones + seed). Útil para probar que las migraciones son reproducibles.
-- Toda la regresión SQL local de una vez (pruebas SQL, de concurrencia y de actualización, con el tiempo de cada fase): `bash supabase/tests/run-all.sh`. Reinicia la base local al empezar y la deja en la última migración; con `--no-reset` parte de la base como está. Tarda unos 6 minutos; antes eran unos 49 (MVP-73).
+- Toda la regresión SQL local de una vez (pruebas SQL, de concurrencia y de actualización, con el tiempo de cada fase): `bash supabase/tests/run-all.sh`. Es lo que ejecuta el CI (ver «CI mínimo»). Reinicia la base local al empezar y la deja en la última migración; con `--no-reset` parte de la base como está. Tarda unos 6 minutos; antes eran unos 49 (MVP-73).
 - Las pruebas `*_upgrade_test.sh` no reinician `postgres`: cada una trabaja sobre su propia base clonada de una plantilla («la base antes de la migración»), que `supabase/tests/lib/clone.sh` construye una vez por versión y conjunto de migraciones y reutiliza después. Por eso se pueden correr solas o a la vez. Solo usan la base local.
 - Probar las reglas del esquema sobre una base local recién reconstruida:
 
@@ -362,8 +362,12 @@ Las Edge Functions y la base se despliegan en Supabase (no en Vercel). El fronte
 
 ## CI mínimo
 
-- GitHub Actions (`.github/workflows/ci.yml`) corre lint, formato, tipos, pruebas y build en cada PR y en cada push a `main`.
-- Opcional: validar que las migraciones aplican sobre una base limpia.
+- GitHub Actions (`.github/workflows/ci.yml`) corre, en cada PR y en cada push a `main`, dos jobs en paralelo:
+  - `checks`: lint, formato, tipos, pruebas y build de la aplicación.
+  - `database` (MVP-72): levanta la base local de Supabase en el runner (`pnpm exec supabase start`) y ejecuta `bash supabase/tests/run-all.sh`, el mismo comando que en local: aplica las migraciones y el seed sobre una base nueva y corre las pruebas SQL, de concurrencia y de actualización. Una prueba nueva en `supabase/tests/` con el nombre de siempre (`*_test.sql`, `*_concurrency_test.sh`, `*_upgrade_test.sh`) corre sola, sin tocar el workflow.
+- Ninguno usa secretos ni se conecta al proyecto remoto de Supabase: todo ocurre en contenedores del runner.
+- Cuando una prueba de base de datos falla, el registro del job muestra el log completo de esa prueba bajo `===== <archivo> =====` (con la variable `CI` definida, que GitHub Actions define sola) y después el resumen de fallos. Para reproducirlo en local: `bash supabase/tests/run-all.sh` (o `CI=true bash supabase/tests/run-all.sh` para ver también los logs) y, para una sola prueba, el `docker exec` o `bash` de su sección.
+- Si `pnpm db:start` falla en local al bajar una imagen que no existe, mira `supabase/.temp/` (estado de `supabase link`, fuera de git): fija las versiones de los servicios a las del proyecto remoto, y el CI no lo tiene.
 
 ## Trámites con plazo (iniciar en la semana 1)
 

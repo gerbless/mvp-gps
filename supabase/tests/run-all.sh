@@ -10,9 +10,12 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
 cli="node_modules/.bin/supabase"
-tests="supabase/tests"
+# RUN_ALL_TESTS_DIR points the runner at another directory of tests: its own tests use it, with a fake docker.
+tests="${RUN_ALL_TESTS_DIR:-supabase/tests}"
 output="$(mktemp -d)"
 trap 'rm -rf "$output"' EXIT
+# shellcheck source=lib/report.sh
+source "$tests/lib/report.sh"
 
 # Tests whose output has a number of expected errors instead of a closing line.
 expected_errors="state_machine_test.sql=5"
@@ -136,6 +139,7 @@ done
 printf '%-28s %5ss\n' "total" "$total"
 
 if [ ${#failures[@]} -gt 0 ]; then
+  failure_logs "$output" "${failures[@]}"
   echo
   echo "FAILED:"
   printf '  %s\n' "${failures[@]}"

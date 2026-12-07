@@ -37,7 +37,7 @@ Planificado, aún no existe: `lib/domain/` para la máquina de estados, los tipo
 ## Lenguaje y estilo
 
 - **TypeScript estricto** (`strict: true`). Evitar `any`; tipar datos de Supabase (generar tipos desde el esquema con la CLI).
-- **ESLint + Prettier**; el CI (`.github/workflows/ci.yml`) corre lint, formato, tipos, pruebas y build en cada PR y en cada push a `main`.
+- **ESLint + Prettier**; el CI (`.github/workflows/ci.yml`) corre lint, formato, tipos, pruebas y build en cada PR y en cada push a `main`, y en otro job las pruebas de base de datos (`supabase/tests/run-all.sh`).
 - Identificadores de código en inglés; textos de UI en español (es-CL).
 - Componentes de UI con **shadcn/ui** + Tailwind; no reinventar componentes base.
 

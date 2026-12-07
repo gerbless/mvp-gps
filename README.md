@@ -94,7 +94,7 @@ Requiere Node.js 24. pnpm se habilita una sola vez con `corepack enable`. La app
 
 Cada push a `main` despliega en Vercel (`https://logitrack-mvp.vercel.app`).
 
-Verificaciones: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` y `pnpm build`. GitHub Actions las ejecuta en cada pull request y en cada push a `main`.
+Verificaciones: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` y `pnpm build`. GitHub Actions las ejecuta en cada pull request y en cada push a `main`, junto con la regresión de la base de datos (`bash supabase/tests/run-all.sh`, ver `logitrack_docs/docs/ENVIRONMENT.md`).
 
 Detalle completo en [`logitrack_docs/docs/ENVIRONMENT.md`](logitrack_docs/docs/ENVIRONMENT.md).
 
