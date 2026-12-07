@@ -18,4 +18,4 @@
 ## 4. Cierre
 
 - [x] 4.1 `lint`, `format:check`, `typecheck`, `test` (800+) y `build` en verde; mutación sobre las funciones, las acciones y los formularios (44 mutaciones, sin sobrevivientes)
-- [ ] 4.2 Evaluación de riesgo nativa y revisión si corresponde
+- [x] 4.2 Revisión nativa del commit (PR #50): aprobada, sin bloqueantes
