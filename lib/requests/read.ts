@@ -25,7 +25,7 @@ export const REQUEST_LIMIT = 100;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Place = { name: string; address: string | null } | null;
+export type Place = { name: string; address: string | null } | null;
 
 export type ListedRequest = {
   id: string;
@@ -40,6 +40,8 @@ export type ListedRequest = {
   destination: Place;
 };
 
+export type RequestTrip = { id: string; code: string; status: string };
+
 export type RequestContact = { role: string; name: string; phone: string };
 
 export type RequestDetail = ListedRequest & {
@@ -47,6 +49,7 @@ export type RequestDetail = ListedRequest & {
   decided_at: string | null;
   decider: { full_name: string } | null;
   request_contacts: RequestContact[];
+  trips: RequestTrip[];
 };
 
 const LIST_COLUMNS =
@@ -57,7 +60,7 @@ const LIST_COLUMNS =
 const DETAIL_COLUMNS =
   "id, status, pickup_at, cargo_description, origin_address, destination_address, created_at, " +
   "reject_reason, decided_at, decider:profiles!decided_by(full_name), client:clients(name), origin:sites!origin_site_id(name, address), " +
-  "destination:sites!destination_site_id(name, address), request_contacts(role, name, phone)";
+  "destination:sites!destination_site_id(name, address), request_contacts(role, name, phone), trips(id, code, status)";
 
 // The requests the session can read, newest first: a client sees its own, operations see all.
 // Row level security decides; this only lists. A failed read is null, not an empty list.

@@ -44,6 +44,7 @@ const REQUEST = {
   origin: null,
   destination: null,
   request_contacts: [],
+  trips: [],
 };
 const DECIDED = {
   decided_at: "2026-12-08T15:45:00+00:00",
@@ -182,5 +183,58 @@ describe("the decision on the screen", () => {
     expect(html).toContain("Rechazada");
     expect(html).toContain("Sin camiones esa semana");
     expect(html).toContain("08-12-2026 12:45");
+  });
+});
+
+describe("the trip of a request", () => {
+  const TRIP = { id: "t1", code: "V-0001", status: "pendiente" };
+
+  it("shows operations the code and state of the trip", async () => {
+    signedIn("operaciones", { ...REQUEST, status: "aprobada", trips: [TRIP] });
+
+    expect(await opsDetail()).toMatch(/<dt[^>]*>Viaje<\/dt><dd[^>]*>V-0001 · Pendiente<\/dd>/);
+  });
+
+  it("shows the client the code and state of its trip", async () => {
+    signedIn("cliente", { ...REQUEST, status: "aprobada", trips: [TRIP] });
+
+    expect(await clientDetail()).toMatch(/<dt[^>]*>Viaje<\/dt><dd[^>]*>V-0001 · Pendiente<\/dd>/);
+  });
+
+  it("lists the trips of a request with a comma between them", async () => {
+    signedIn("operaciones", {
+      ...REQUEST,
+      status: "aprobada",
+      trips: [TRIP, { id: "t2", code: "V-0002", status: "asignado" }],
+    });
+
+    expect(await opsDetail()).toContain("V-0001 · Pendiente, V-0002 · Asignado");
+  });
+
+  it("writes a state of the trip it does not know as it came", async () => {
+    signedIn("operaciones", {
+      ...REQUEST,
+      status: "aprobada",
+      trips: [{ ...TRIP, status: "en_revision" }],
+    });
+
+    expect(await opsDetail()).toContain("V-0001 · en_revision");
+  });
+
+  it("shows no trip line when the request has none", async () => {
+    signedIn("operaciones", { ...REQUEST, status: "aprobada" });
+    const ops = await opsDetail();
+
+    signedIn("cliente", { ...REQUEST, status: "enviada" });
+    const client = await clientDetail();
+
+    expect(ops).not.toContain(">Viaje<");
+    expect(client).not.toContain(">Viaje<");
+  });
+
+  it("shows no trip line for a request read without the trips", async () => {
+    signedIn("operaciones", { ...REQUEST, status: "aprobada", trips: undefined });
+
+    expect(await opsDetail()).not.toContain(">Viaje<");
   });
 });
