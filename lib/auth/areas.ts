@@ -21,6 +21,8 @@ export const AREAS: Record<UserRole, Area> = {
     { href: "/ops/users", label: "Usuarios" },
     { href: "/ops/users/new", label: "Dar de alta un usuario" },
     { href: "/ops/clients", label: "Clientes" },
+    { href: "/ops/drivers", label: "Conductores" },
+    { href: "/ops/vehicles", label: "Vehículos" },
   ]),
   cliente: area("/cliente", "Cliente"),
   conductor: area("/conductor", "Conductor"),

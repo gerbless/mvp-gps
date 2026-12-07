@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
+const NO_ROLE_CHOSEN = /<option value="(cliente|conductor|operaciones)" selected/;
 const organizations = [{ id: "org-1", name: "Acme Build" }];
 const profile = (role: string, active = true) => ({
   data: { full_name: "Ana", role, client_id: null, active },
@@ -35,7 +36,10 @@ function signedIn(result: object = profile("operaciones")) {
   order.mockResolvedValue({ data: organizations, error: null, status: 200 });
 }
 
-const page = async () => renderToStaticMarkup(await NewUserPage());
+const page = async (role?: string | string[]) =>
+  renderToStaticMarkup(
+    await NewUserPage(role === undefined ? undefined : { searchParams: Promise.resolve({ role }) }),
+  );
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -52,6 +56,41 @@ describe("new user page", () => {
       expect(html).toContain(`name="${name}"`);
     }
   });
+
+  it("starts without a role when the address names none", async () => {
+    signedIn();
+
+    const html = await page();
+
+    expect(html).not.toMatch(NO_ROLE_CHOSEN);
+    expect(html).not.toContain('name="phone"');
+  });
+
+  it.each([
+    ["conductor", "Conductor", 'name="phone"'],
+    ["cliente", "Cliente", 'name="organization"'],
+    ["operaciones", "Operaciones", null],
+  ])("preselects the role %s from the address", async (role, label, extra) => {
+    signedIn();
+
+    const html = await page(role);
+
+    expect(html).toContain(`<option value="${role}" selected="">${label}</option>`);
+    if (extra) expect(html).toContain(extra);
+  });
+
+  it.each(["admin", "", "Conductor", ["conductor", "cliente"], "conductor,cliente"])(
+    "ignores the role %j from the address",
+    async (role) => {
+      signedIn();
+
+      const html = await page(role);
+
+      expect(html).not.toMatch(NO_ROLE_CHOSEN);
+      expect(html).toContain('<option value="" selected="">Elige un rol</option>');
+      expect(html).not.toContain('name="phone"');
+    },
+  );
 
   it("sends a visitor without a session to login", async () => {
     getUser.mockResolvedValue({ data: { user: null } });

@@ -67,6 +67,8 @@ const areas = [
       "/ops/users",
       "/ops/users/new",
       "/ops/clients",
+      "/ops/drivers",
+      "/ops/vehicles",
       "/ops/profile",
       "/auth/change-password",
     ],
