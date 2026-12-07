@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PHONE_PATTERN, normalizePhone } from "./phone";
+import { PHONE_PATTERN, isInternationalPhone, normalizePhone } from "./phone";
 
 describe("normalizePhone", () => {
   it.each([
@@ -66,4 +66,24 @@ describe("PHONE_PATTERN", () => {
       expect(browser.test(typed)).toBe(false);
     },
   );
+});
+
+describe("isInternationalPhone", () => {
+  it.each(["+56912345678", "+12345678", "+123456789012345"])("accepts %j", (typed) => {
+    expect(isInternationalPhone(typed)).toBe(true);
+  });
+
+  it.each([
+    "",
+    "912345678",
+    "+1234567",
+    "+1234567890123456",
+    "+056912345678",
+    "+56 9 1234 5678",
+    "+5691234567a",
+    " +56912345678",
+    "+56912345678\n",
+  ])("refuses %j", (typed) => {
+    expect(isInternationalPhone(typed)).toBe(false);
+  });
 });

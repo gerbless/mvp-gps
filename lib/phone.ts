@@ -23,6 +23,11 @@ export function normalizePhone(text: string) {
   return text;
 }
 
+// The shape the database accepts: a plus sign and 8 to 15 digits, the first one not zero.
+export function isInternationalPhone(text: string) {
+  return /^\+[1-9][0-9]{7,14}$/.test(text);
+}
+
 // The same shape check for the browser's `pattern` attribute (compiled with the `v` flag, so
 // parentheses and the dash are escaped). It only guides: the server and the database check again.
 export const PHONE_PATTERN = "[0-9+ \\(\\)\\-.]{8,20}";

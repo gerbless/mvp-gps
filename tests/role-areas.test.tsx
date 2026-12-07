@@ -64,6 +64,7 @@ const areas = [
     home: OpsHome,
     destinations: [
       "/ops",
+      "/ops/requests/new",
       "/ops/users",
       "/ops/users/new",
       "/ops/clients",
@@ -78,7 +79,12 @@ const areas = [
     label: "Cliente",
     layout: ClientLayout,
     home: ClientHome,
-    destinations: ["/cliente", "/cliente/profile", "/auth/change-password"],
+    destinations: [
+      "/cliente",
+      "/cliente/requests/new",
+      "/cliente/profile",
+      "/auth/change-password",
+    ],
   },
   {
     role: "conductor" as const,
