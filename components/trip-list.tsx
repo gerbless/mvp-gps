@@ -40,7 +40,7 @@ function Assignment({
   return <TripAssign tripId={trip.id} options={assignable} assign={assign} />;
 }
 
-// The trips of operations, newest first. The pickup of each one links to its request.
+// The trips of operations, newest first. The code of each one links to its detail and the pickup to its request.
 export function TripList({
   trips,
   assignable,
@@ -76,7 +76,11 @@ export function TripList({
               <tbody>
                 {trips.map((trip) => (
                   <tr key={trip.id} className="border-t align-top">
-                    <td className="py-2 pr-4 font-medium whitespace-nowrap">{trip.code}</td>
+                    <td className="py-2 pr-4 font-medium whitespace-nowrap">
+                      <Link href={`/ops/trips/${trip.id}`} className="underline">
+                        {trip.code}
+                      </Link>
+                    </td>
                     <td className="py-2 pr-4 whitespace-nowrap">
                       {trip.request ? (
                         <Link href={`/ops/requests/${trip.request.id}`} className="underline">
