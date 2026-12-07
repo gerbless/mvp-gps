@@ -227,7 +227,7 @@ create policy evidence_conductor_insert on evidence
 Reglas añadidas en MVP-28, comprobadas por `supabase/tests/rls_isolation_test.sql`:
 
 - Un cliente solo crea solicitudes en estado `enviada`, sin motivo de rechazo y con sitios de su propia organización; aprobar o rechazar es de Operaciones.
-- Un conductor registra incidencias solo de sus viajes y a su propio nombre (`created_by = auth.uid()`), igual que la evidencia.
+- Un conductor registra incidencias solo de sus viajes y a su propio nombre, igual que la evidencia. Desde MVP-41 lo hace con `register_incident`: `incidents` y `trip_exceptions` ya no se escriben por la API (solo lectura por RLS: Operaciones todo, el conductor las incidencias de sus viajes) y la función fija el autor con `auth.uid()`.
 - `anon` no tiene ningún permiso sobre las tablas de `public` (entra solo por Edge Functions o funciones `security definer`), y `service_role` no tiene `TRUNCATE`, que salta RLS y los triggers por fila. Ambos ajustes valen también para las tablas que se creen después.
 - Toda tabla de `public` debe tener RLS habilitado: la prueba de aislamiento falla si una no lo tiene.
 

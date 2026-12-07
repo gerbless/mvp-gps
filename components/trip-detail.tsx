@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { placeOf } from "@/components/request-list";
+import { ExceptionForm, IncidentForm } from "@/components/trip-record-forms";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatSantiago } from "@/lib/time/format";
 import {
@@ -10,6 +11,16 @@ import {
   type TripEvent,
 } from "@/lib/trips/detail";
 import { EVIDENCE_STAGES, evidenceKindLabel, evidenceStageLabel } from "@/lib/trips/evidence";
+import type { RecordState } from "@/lib/trips/record-actions";
+import {
+  EXCEPTION_RULES,
+  RECORD_LIMIT,
+  buildTimeline,
+  isTripOpen,
+  ruleLabel,
+  type TripException,
+  type TripIncident,
+} from "@/lib/trips/records";
 import { tripStatusLabel } from "@/lib/trips/status";
 
 const SOURCES: Record<string, string> = { web: "Web", app: "App", system: "Sistema" };
@@ -27,28 +38,70 @@ function change(event: TripEvent) {
 const author = (event: TripEvent) =>
   event.actor?.full_name ?? SOURCES[event.source ?? "system"] ?? "Sistema";
 
-function Timeline({ events }: { events: TripEvent[] | null }) {
-  if (!events) {
-    return <p className={MUTED}>No pudimos leer la cronología del viaje.</p>;
-  }
-  if (events.length === 0) {
-    return <p className={MUTED}>Este viaje aún no tiene eventos.</p>;
-  }
+type Records = {
+  events: TripEvent[] | null;
+  incidents: TripIncident[] | null;
+  exceptions: TripException[] | null;
+};
+
+// The milestones, incidents and exceptions as one list from the oldest. A source that could not be
+// read says so and the others are still shown.
+function Timeline({ events, incidents, exceptions }: Records) {
+  const entries = buildTimeline(events, incidents, exceptions);
+  const notes = [
+    events ? null : "No pudimos leer la cronología del viaje.",
+    incidents ? null : "La cronología no incluye las incidencias: no pudimos leerlas.",
+    exceptions ? null : "La cronología no incluye las excepciones: no pudimos leerlas.",
+  ].filter((note) => note !== null);
   return (
     <>
-      <ol className="flex flex-col gap-3">
-        {events.map((event) => (
-          <li key={event.id} className="flex flex-col gap-0.5 border-l-2 pl-3 text-sm">
-            <span className="text-muted-foreground whitespace-nowrap">
-              {formatSantiago(event.created_at)}
-            </span>
-            <span className="font-medium">{change(event)}</span>
-            <span className="text-muted-foreground">{author(event)}</span>
-            {event.reason ? <span>Motivo: {event.reason}</span> : null}
-          </li>
-        ))}
-      </ol>
-      {events.length >= EVENT_LIMIT ? (
+      {notes.map((note) => (
+        <p key={note} className={MUTED}>
+          {note}
+        </p>
+      ))}
+      {entries.length === 0 && notes.length === 0 ? (
+        <p className={MUTED}>Este viaje aún no tiene eventos.</p>
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {entries.map((entry) => (
+            <li
+              key={`${entry.kind}-${entry.id}`}
+              className="flex flex-col gap-0.5 border-l-2 pl-3 text-sm"
+            >
+              <span className="text-muted-foreground whitespace-nowrap">
+                {formatSantiago(entry.at)}
+              </span>
+              {entry.kind === "event" ? (
+                <>
+                  <span className="font-medium">{change(entry.item)}</span>
+                  <span className="text-muted-foreground">{author(entry.item)}</span>
+                  {entry.item.reason ? <span>Motivo: {entry.item.reason}</span> : null}
+                </>
+              ) : entry.kind === "incident" ? (
+                <>
+                  <span className="font-medium">Incidencia · {entry.item.type}</span>
+                  <span className="text-muted-foreground">
+                    {entry.item.author?.full_name ?? "Sistema"}
+                  </span>
+                  <span>{entry.item.description}</span>
+                </>
+              ) : (
+                <>
+                  <span className="font-medium">
+                    Excepción de {ruleLabel(entry.item.rule).toLowerCase()}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {entry.item.author?.full_name ?? "Sistema"}
+                  </span>
+                  <span>Motivo: {entry.item.reason}</span>
+                </>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {events && events.length >= EVENT_LIMIT ? (
         <p className={MUTED}>Se muestran los {EVENT_LIMIT} eventos más antiguos.</p>
       ) : null}
     </>
@@ -65,6 +118,93 @@ function groupByStage(items: EvidenceItem[]) {
   return stages
     .map((stage) => ({ stage, items: items.filter((item) => item.stage === stage) }))
     .filter((group) => group.items.length > 0);
+}
+
+function Incidents({
+  items,
+  tripId,
+  clientKey,
+  open,
+  register,
+}: {
+  items: TripIncident[] | null;
+  tripId: string;
+  clientKey: string;
+  open: boolean;
+  register: Actions["registerIncident"];
+}) {
+  return (
+    <>
+      {!items ? (
+        <p className={MUTED}>No pudimos leer las incidencias del viaje.</p>
+      ) : items.length === 0 ? (
+        <p className={MUTED}>Este viaje aún no tiene incidencias.</p>
+      ) : (
+        <ul className="flex flex-col gap-3 text-sm">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-0.5">
+              <span className="font-medium">{item.type}</span>
+              <span>{item.description}</span>
+              <span className="text-muted-foreground">
+                {item.author?.full_name ?? "Sistema"} · {formatSantiago(item.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {items && items.length >= RECORD_LIMIT ? (
+        <p className={MUTED}>Se muestran las {RECORD_LIMIT} incidencias más antiguas.</p>
+      ) : null}
+      {open ? <IncidentForm tripId={tripId} clientKey={clientKey} register={register} /> : null}
+    </>
+  );
+}
+
+function Exceptions({
+  items,
+  tripId,
+  open,
+  authorize,
+}: {
+  items: TripException[] | null;
+  tripId: string;
+  open: boolean;
+  authorize: Actions["authorizeException"];
+}) {
+  // Without the list we cannot tell which rules are free, so no form is offered then.
+  const free = items
+    ? EXCEPTION_RULES.filter((rule) => !items.some((item) => item.rule === rule))
+    : [];
+  return (
+    <>
+      {!items ? (
+        <p className={MUTED}>No pudimos leer las excepciones del viaje.</p>
+      ) : items.length === 0 ? (
+        <p className={MUTED}>Este viaje aún no tiene excepciones.</p>
+      ) : (
+        <ul className="flex flex-col gap-3 text-sm">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-col gap-0.5">
+              <span className="font-medium">Excepción de {ruleLabel(item.rule).toLowerCase()}</span>
+              <span>Motivo: {item.reason}</span>
+              <span className="text-muted-foreground">
+                {item.author?.full_name ?? "Sistema"} · {formatSantiago(item.created_at)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {items && items.length >= RECORD_LIMIT ? (
+        <p className={MUTED}>Se muestran las {RECORD_LIMIT} excepciones más antiguas.</p>
+      ) : null}
+      {open && items && free.length > 0 ? (
+        <ExceptionForm tripId={tripId} rules={free} authorize={authorize} />
+      ) : null}
+      {open && items && free.length === 0 ? (
+        <p className={MUTED}>Ya están autorizadas la salida y la entrega.</p>
+      ) : null}
+    </>
+  );
 }
 
 function Evidence({ items }: { items: EvidenceItem[] | null }) {
@@ -110,17 +250,31 @@ function Evidence({ items }: { items: EvidenceItem[] | null }) {
   );
 }
 
-// A trip for operations: its data, the timeline of its milestones and its evidence. The timeline and
-// the evidence are null when their read failed, so each says so without hiding the rest.
+type Action = (state: RecordState, data: FormData) => Promise<RecordState>;
+type Actions = { registerIncident: Action; authorizeException: Action };
+
+// A trip for operations: its data, the timeline of its milestones, incidents and exceptions, its
+// evidence, and the forms to register an incident or authorize an exception while the trip is
+// open. Each source is null when its read failed, so each says so without hiding the rest.
+// `incidentKey` is made by the server on each render, so sending the same form twice registers it once.
 export function TripDetail({
   trip,
   events,
   evidence,
+  incidents,
+  exceptions,
+  incidentKey,
+  actions,
 }: {
   trip: Trip;
   events: TripEvent[] | null;
   evidence: EvidenceItem[] | null;
+  incidents: TripIncident[] | null;
+  exceptions: TripException[] | null;
+  incidentKey: string;
+  actions: Actions;
 }) {
+  const open = isTripOpen(trip.status);
   const request = trip.request;
   const route = request
     ? `${placeOf(request.origin, request.origin_address)} → ${placeOf(
@@ -140,6 +294,14 @@ export function TripDetail({
             <span className="inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium">
               {tripStatusLabel(trip.status)}
             </span>
+            {(exceptions ?? []).map((exception) => (
+              <span
+                key={exception.id}
+                className="inline-block rounded-full border border-amber-500 px-2.5 py-0.5 text-xs font-medium"
+              >
+                Excepción de {ruleLabel(exception.rule).toLowerCase()}
+              </span>
+            ))}
           </CardTitle>
           <CardDescription>{request?.client?.name ?? "—"}</CardDescription>
         </CardHeader>
@@ -175,10 +337,43 @@ export function TripDetail({
       <Card>
         <CardHeader>
           <CardTitle>Cronología</CardTitle>
-          <CardDescription>Los hitos del viaje, del más antiguo al más reciente.</CardDescription>
+          <CardDescription>
+            Los hitos, las incidencias y las excepciones del viaje, del más antiguo al más reciente.
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Timeline events={events} />
+          <Timeline events={events} incidents={incidents} exceptions={exceptions} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Incidencias</CardTitle>
+          <CardDescription>Lo que salió distinto a lo previsto, con su motivo.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <Incidents
+            items={incidents}
+            tripId={trip.id}
+            clientKey={incidentKey}
+            open={open}
+            register={actions.registerIncident}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Excepciones</CardTitle>
+          <CardDescription>
+            Reglas que Operaciones autorizó saltarse, con su motivo y su autor. No se modifican.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <Exceptions
+            items={exceptions}
+            tripId={trip.id}
+            open={open}
+            authorize={actions.authorizeException}
+          />
         </CardContent>
       </Card>
       <Card>
