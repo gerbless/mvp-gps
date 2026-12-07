@@ -23,6 +23,8 @@ begin
     r := sqlstate;
   end;
   execute 'reset role';
+  -- The claims belong to this call: what runs next, as the owner, has no person.
+  perform set_config('request.jwt.claims', '', true);
   return r;
 end $$;
 
@@ -226,7 +228,8 @@ declare t uuid := pg_temp.trip_at(15, 'en_origen');
   up text := format($q$update trips set status = 'en_transito' where id = '%s'$q$, t);
 begin
   assert pg_temp.run_as('service_role', null, up) = 'P0001', 'FAIL: the server left without evidence';
-  assert pg_temp.run_as('authenticated', pg_temp.uid(1), up) = 'P0001', 'FAIL: operations left without evidence';
+  assert pg_temp.run_as('authenticated', pg_temp.uid(2015), format($q$select transition_trip('%s', 'en_transito')$q$, t)) = 'P0001', 'FAIL: the driver left without evidence';
+  assert pg_temp.run_as('authenticated', pg_temp.uid(1), up) = '42501', 'FAIL: operations made the driver''s departure';
   assert pg_temp.run_as('service_role', null, format($q$select departure_evidence_complete('%s')$q$, t)) = 'ok',
     'FAIL: the server cannot ask whether the evidence is complete';
   assert not has_function_privilege('anon', 'public.departure_evidence_complete(uuid)', 'EXECUTE'),

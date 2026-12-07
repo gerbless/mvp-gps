@@ -143,6 +143,14 @@ docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests
 bash supabase/tests/trip_rules_upgrade_test.sh
 ```
 
+Las transiciones del viaje (MVP-38) terminan en `ALL TRIP TRANSITION CHECKS PASSED`, `ALL TRIP TRANSITION CONCURRENCY CHECKS PASSED` y `ALL TRIP TRANSITIONS UPGRADE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/trip_transitions_test.sql
+bash supabase/tests/trip_transitions_concurrency_test.sh
+bash supabase/tests/trip_transitions_upgrade_test.sh
+```
+
 El RUT del cliente (MVP-30) termina en `ALL CLIENT RUT CHECKS PASSED` y `ALL CLIENT RUT UPGRADE CHECKS PASSED`. La de actualización reinicia la base local:
 
 ```bash

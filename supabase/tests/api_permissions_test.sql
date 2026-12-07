@@ -137,7 +137,9 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000a","r
 do $$
 begin
   assert trip_has_exception('00000000-0000-0000-0000-0000000000d1', 'salida'), 'FAIL: operations cannot see it';
-  update trips set status = 'en_transito' where id = '00000000-0000-0000-0000-0000000000d1';
+  -- The departure is the driver's; operations only authorized the exception that frees it.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+  perform transition_trip('00000000-0000-0000-0000-0000000000d1', 'en_transito');
   assert (select status from trips where id = '00000000-0000-0000-0000-0000000000d1') = 'en_transito',
     'FAIL: the exception no longer allows the transition';
 end $$;
