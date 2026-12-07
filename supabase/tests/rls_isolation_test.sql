@@ -284,7 +284,7 @@ begin
     'FAIL: operations deleted evidence';
 end $$;
 
-\echo 'a driver writes evidence and incidents only for its own trips and in its own name'
+\echo 'a driver writes evidence only for its own trips and in its own name, and incidents only through the function'
 do $$
 begin
   assert pg_temp.rows_as('authenticated', '00000000-0000-0000-0000-000000002804',
@@ -293,9 +293,7 @@ begin
       select count(*) from r$q$) = 1,
     'FAIL: a driver could not add evidence to its trip';
   assert pg_temp.rows_as('authenticated', '00000000-0000-0000-0000-000000002804',
-    $q$with r as (insert into incidents (trip_id, type, created_by)
-      values ('00000000-0000-0000-0000-0000000028d1', 'x', '00000000-0000-0000-0000-000000002804') returning 1)
-      select count(*) from r$q$) = 1,
+    $q$select count(register_incident('00000000-0000-0000-0000-0000000028d1', 'x', 'reported by the driver'))$q$) = 1,
     'FAIL: a driver could not report an incident on its trip';
 end $$;
 select pg_temp.refused_as('authenticated', '00000000-0000-0000-0000-000000002804',

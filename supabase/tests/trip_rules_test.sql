@@ -281,11 +281,13 @@ begin
   assert pg_temp.run_as('postgres', null, format(base, 'ok', pg_temp.uid(4))) = 'LT316', 'FAIL: a client authorized an exception';
   assert pg_temp.run_as('postgres', null, format(base, 'ok', pg_temp.uid(3))) = 'LT316', 'FAIL: a disabled operator authorized an exception';
   assert pg_temp.run_as('postgres', null, format(base, 'ok', pg_temp.uid(9))) = 'LT316', 'FAIL: an account without profile authorized an exception';
-  -- operations signs only with its own name
-  assert pg_temp.run_as('authenticated', pg_temp.uid(1), format(base, 'ok', pg_temp.uid(2))) = 'LT316',
-    'FAIL: operations authorized in the name of another person';
-  assert pg_temp.run_as('authenticated', pg_temp.uid(1), format(base, 'ok', pg_temp.uid(1))) = 'ok',
-    'FAIL: operations could not authorize in its own name';
+  -- the API does not write the table (MVP-41): operations signs through authorize_exception, in its own name
+  assert pg_temp.run_as('authenticated', pg_temp.uid(1), format(base, 'ok', pg_temp.uid(1))) = '42501',
+    'FAIL: operations wrote an exception directly';
+  assert pg_temp.run_as('authenticated', pg_temp.uid(1), format($q$select authorize_exception('%s', 'entrega', 'ok')::text$q$, t)) <> '42501',
+    'FAIL: operations could not authorize through the function';
+  assert (select authorized_by from trip_exceptions where trip_id = t and rule = 'entrega' and reason = 'ok') = pg_temp.uid(1),
+    'FAIL: the exception was not signed in the name of operations';
   assert pg_temp.run_as('service_role', null, format(base, 'server decision', pg_temp.uid(2))) = 'ok',
     'FAIL: the server could not record an authorization by an operator';
   assert pg_temp.run_as('authenticated', pg_temp.uid(4), format(base, 'ok', pg_temp.uid(4))) <> 'ok',

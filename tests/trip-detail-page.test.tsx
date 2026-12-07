@@ -8,6 +8,8 @@ const reads = vi.hoisted(() => ({
   trip: vi.fn(),
   events: vi.fn(),
   evidence: vi.fn(),
+  incidents: vi.fn(),
+  exceptions: vi.fn(),
   sign: vi.fn(),
   calls: [] as unknown[][],
 }));
@@ -38,7 +40,13 @@ vi.mock("@/lib/supabase/server", () => ({
       }
       builder.maybeSingle = async () => reads.trip();
       builder.then = (resolve: (value: unknown) => unknown) =>
-        resolve(table === "trip_events" ? reads.events() : reads.evidence());
+        resolve(
+          {
+            trip_events: reads.events,
+            incidents: reads.incidents,
+            trip_exceptions: reads.exceptions,
+          }[table as "trip_events"]?.() ?? reads.evidence(),
+        );
       return builder;
     },
   }),
@@ -119,6 +127,25 @@ const EVIDENCE = [
   },
 ];
 
+const INCIDENTS = [
+  {
+    id: "i1",
+    type: "Retraso",
+    description: "Taco en la ruta",
+    created_at: "2026-12-07T11:30:00+00:00",
+    author: { full_name: "Marta Díaz" },
+  },
+];
+const EXCEPTIONS = [
+  {
+    id: "x1",
+    rule: "entrega",
+    reason: "Cliente sin firma disponible",
+    created_at: "2026-12-07T11:45:00+00:00",
+    author: { full_name: "Luis Soto" },
+  },
+];
+
 const ok = (data: unknown) => ({ data, error: null, status: 200 });
 const failed = { data: null, error: { code: "XX000" }, status: 500 };
 
@@ -136,6 +163,8 @@ function prepare({
   trip = ok(TRIP),
   events = ok(EVENTS),
   evidence = ok(EVIDENCE),
+  incidents = ok([]),
+  exceptions = ok([]),
   sign = {
     data: [
       {
@@ -151,11 +180,20 @@ function prepare({
     ],
     error: null,
   },
-}: { trip?: unknown; events?: unknown; evidence?: unknown; sign?: unknown } = {}) {
+}: {
+  trip?: unknown;
+  events?: unknown;
+  evidence?: unknown;
+  incidents?: unknown;
+  exceptions?: unknown;
+  sign?: unknown;
+} = {}) {
   signedIn("operaciones");
   reads.trip.mockReturnValue(trip);
   reads.events.mockReturnValue(events);
   reads.evidence.mockReturnValue(evidence);
+  reads.incidents.mockReturnValue(incidents);
+  reads.exceptions.mockReturnValue(exceptions);
   reads.sign.mockReturnValue(sign);
 }
 
@@ -404,5 +442,249 @@ describe("trip detail: the evidence", () => {
     });
 
     expect(await open()).toContain("Se muestran los 200 archivos más antiguos.");
+  });
+});
+
+const KEY = /name="clientKey" value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/;
+
+describe("trip detail: incidents", () => {
+  it("lists them with their type, description, author and hour", async () => {
+    prepare({ incidents: ok(INCIDENTS) });
+
+    const html = await open();
+
+    expect(html).toContain("Incidencias");
+    expect(html).toContain("Retraso");
+    expect(html).toContain("Taco en la ruta");
+    expect(html).toContain("Marta Díaz");
+    expect(html).toContain("07-12-2026 08:30");
+  });
+
+  it("asks only for the incidents of this trip, from the oldest", async () => {
+    prepare();
+
+    await open();
+
+    expect(reads.calls).toContainEqual(["incidents", "eq", "trip_id", TRIP_ID]);
+    expect(reads.calls).toContainEqual(["incidents", "order", "created_at", { ascending: true }]);
+  });
+
+  it("says when there are none", async () => {
+    prepare();
+
+    expect(await open()).toContain("Este viaje aún no tiene incidencias.");
+  });
+
+  it("offers the form with the types, the trip and a key to retry without duplicating", async () => {
+    prepare();
+
+    const html = await open();
+
+    expect(html).toContain(`name="tripId" value="${TRIP_ID}"`);
+    expect(html).toMatch(KEY);
+    for (const type of [
+      "Daño en la carga",
+      "Responsable ausente",
+      "Documento faltante",
+      "Retraso",
+      "Otro",
+    ]) {
+      expect(html).toContain(`<option value="${type}">`);
+    }
+    expect(html).toContain("Registrar incidencia");
+  });
+
+  it("makes a new key on every render", async () => {
+    prepare();
+    const first = (await open()).match(KEY)?.[0];
+    const second = (await open()).match(KEY)?.[0];
+
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(second).not.toBe(first);
+  });
+
+  it("says they could not be read, keeps the rest and the form", async () => {
+    prepare({ incidents: failed });
+
+    const html = await open();
+
+    expect(html).toContain("No pudimos leer las incidencias del viaje.");
+    expect(html).not.toContain("Este viaje aún no tiene incidencias.");
+    expect(html).toContain("Registrar incidencia");
+    expect(html).toContain("V-0001");
+  });
+
+  it("tells that only the oldest are shown when the limit is reached", async () => {
+    prepare({
+      incidents: ok(
+        Array.from({ length: 200 }, (_, index) => ({ ...INCIDENTS[0], id: `i${index}` })),
+      ),
+    });
+
+    expect(await open()).toContain("Se muestran las 200 incidencias más antiguas.");
+  });
+});
+
+describe("trip detail: exceptions", () => {
+  it("lists them with their rule, reason, who authorized them and the hour", async () => {
+    prepare({ exceptions: ok(EXCEPTIONS) });
+
+    const html = await open();
+
+    expect(html).toContain("Excepciones");
+    expect(html).toContain("Cliente sin firma disponible");
+    expect(html).toContain("Luis Soto");
+    expect(html).toContain("07-12-2026 08:45");
+  });
+
+  it("asks only for the exceptions of this trip, from the oldest", async () => {
+    prepare();
+
+    await open();
+
+    expect(reads.calls).toContainEqual(["trip_exceptions", "eq", "trip_id", TRIP_ID]);
+    expect(reads.calls).toContainEqual([
+      "trip_exceptions",
+      "order",
+      "created_at",
+      { ascending: true },
+    ]);
+  });
+
+  it("says when there are none, and the header says so too", async () => {
+    prepare();
+
+    const html = await open();
+
+    expect(html).toContain("Este viaje aún no tiene excepciones.");
+    expect(html).not.toContain("Excepción de entrega");
+  });
+
+  it("shows in the header which exceptions are in force", async () => {
+    prepare({
+      exceptions: ok([...EXCEPTIONS, { ...EXCEPTIONS[0], id: "x2", rule: "salida" }]),
+    });
+
+    const html = await open();
+    const header = html.slice(0, html.indexOf("Cronología"));
+
+    expect(header).toContain("Excepción de entrega");
+    expect(header).toContain("Excepción de salida");
+  });
+
+  it("tells that only the oldest are shown when the limit is reached", async () => {
+    prepare({
+      exceptions: ok(
+        Array.from({ length: 200 }, (_, index) => ({ ...EXCEPTIONS[0], id: `x${index}` })),
+      ),
+    });
+
+    expect(await open()).toContain("Se muestran las 200 excepciones más antiguas.");
+  });
+
+  it("offers the form only with the rules not authorized yet", async () => {
+    prepare({ exceptions: ok(EXCEPTIONS) });
+
+    const html = await open();
+
+    expect(html).toContain("Autorizar excepción");
+    expect(html).toContain('<option value="salida">');
+    expect(html).not.toContain('<option value="entrega">');
+  });
+
+  it("offers no form when both rules are authorized", async () => {
+    prepare({
+      exceptions: ok([...EXCEPTIONS, { ...EXCEPTIONS[0], id: "x2", rule: "salida" }]),
+    });
+
+    const html = await open();
+
+    expect(html).not.toContain("Autorizar excepción");
+    expect(html).toContain("Ya están autorizadas la salida y la entrega.");
+  });
+
+  it("says they could not be read and offers no form, so nothing is authorized twice by mistake", async () => {
+    prepare({ exceptions: failed });
+
+    const html = await open();
+
+    expect(html).toContain("No pudimos leer las excepciones del viaje.");
+    expect(html).not.toContain("Este viaje aún no tiene excepciones.");
+    expect(html).not.toContain("Autorizar excepción");
+    expect(html).toContain("V-0001");
+  });
+});
+
+describe("trip detail: a finished trip", () => {
+  it.each(["cerrado", "cancelado", "rechazado"])("a %s trip has no forms", async (status) => {
+    prepare({
+      trip: ok({ ...TRIP, status }),
+      incidents: ok(INCIDENTS),
+      exceptions: ok(EXCEPTIONS),
+    });
+
+    const html = await open();
+
+    expect(html).not.toContain("Registrar incidencia");
+    expect(html).not.toContain("Autorizar excepción");
+    expect(html).toContain("Taco en la ruta");
+    expect(html).toContain("Cliente sin firma disponible");
+  });
+
+  it("an open trip has both", async () => {
+    prepare();
+
+    const html = await open();
+
+    expect(html).toContain("Registrar incidencia");
+    expect(html).toContain("Autorizar excepción");
+  });
+});
+
+describe("trip detail: the timeline with incidents and exceptions", () => {
+  it("puts them between the milestones by hour", async () => {
+    prepare({ incidents: ok(INCIDENTS), exceptions: ok(EXCEPTIONS) });
+
+    const html = await open();
+    const timeline = html.slice(html.indexOf("Cronología"), html.indexOf(">Incidencias<"));
+
+    const assigned = timeline.indexOf("Pendiente → Asignado");
+    const incident = timeline.indexOf("Incidencia · Retraso");
+    const exception = timeline.indexOf("Excepción de entrega");
+    const accepted = timeline.indexOf("Asignado → Aceptado");
+    expect(assigned).toBeGreaterThan(-1);
+    expect(incident).toBeGreaterThan(assigned);
+    expect(exception).toBeGreaterThan(incident);
+    expect(accepted).toBeGreaterThan(exception);
+    expect(timeline).toContain("Motivo: Cliente sin firma disponible");
+    expect(timeline).toContain("Taco en la ruta");
+    expect(timeline).toContain("Marta Díaz");
+    expect(timeline).toContain("Luis Soto");
+  });
+
+  it("says when the timeline lacks incidents or exceptions that could not be read", async () => {
+    prepare({ incidents: failed, exceptions: failed });
+
+    const html = await open();
+
+    expect(html).toContain("La cronología no incluye las incidencias: no pudimos leerlas.");
+    expect(html).toContain("La cronología no incluye las excepciones: no pudimos leerlas.");
+    expect(html).toContain("Pendiente → Asignado");
+  });
+
+  it("keeps the incidents when the milestones could not be read", async () => {
+    prepare({ events: failed, incidents: ok(INCIDENTS) });
+
+    const html = await open();
+
+    expect(html).toContain("No pudimos leer la cronología del viaje.");
+    expect(html).toContain("Incidencia · Retraso");
+  });
+
+  it("says there is nothing yet only when everything was read and is empty", async () => {
+    prepare({ events: ok([]) });
+
+    expect(await open()).toContain("Este viaje aún no tiene eventos.");
   });
 });

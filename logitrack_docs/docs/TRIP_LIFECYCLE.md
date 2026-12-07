@@ -129,6 +129,25 @@ La base garantiza, aunque dos acciones lleguen a la vez:
 
 - **Incidencia**: hecho registrado durante el viaje (p. ej. daño, responsable ausente). Puede ser requisito para pasar a `no_entregado`.
 - **Excepción**: autorización de Operaciones para saltarse una regla (p. ej. entregar sin documento firmado). Queda auditada (regla, autor, motivo, fecha) en `trip_exceptions`. Una excepción de `salida` no libera la entrega y al revés.
+
+### Registrar incidencias y autorizar excepciones (MVP-41)
+
+Las dos tablas se escriben **solo** por funciones `security definer`; la API (`authenticated`, `anon`) solo las lee, y los `INSERT`, `UPDATE` y `DELETE` directos devuelven `42501`.
+
+- `register_incident(viaje, tipo, descripcion, clave)`: la ejecutan Operaciones y el conductor del viaje (a otro conductor le responde `LT801`, como si el viaje no existiera). El autor es quien llama y la hora la pone el servidor. Una `clave` repetida en el mismo viaje devuelve la incidencia ya registrada (`incidents.client_key`, única por viaje); sin clave cada llamada es una incidencia.
+- `authorize_exception(viaje, regla, motivo)`: solo Operaciones activa. Hay a lo más una excepción por viaje y regla (`trip_exceptions_trip_rule_key`): autorizar de nuevo la misma regla devuelve la primera sin cambiar su motivo, también con dos llamadas a la vez.
+- Una incidencia es de solo agregar (no se modifica ni se borra) y su tipo y descripción no pueden ir vacíos. Un viaje `cerrado`, `cancelado` o `rechazado` no recibe incidencias ni excepciones.
+
+| Código | Significado |
+|---|---|
+| `LT801` | El viaje no existe (o es de otro conductor). |
+| `LT802` | El viaje está cerrado, cancelado o rechazado. |
+| `LT803` | Incidencia sin tipo o sin descripción. |
+| `LT804` | Regla de excepción desconocida (solo `salida` y `entrega`). |
+| `LT316` | Excepción sin motivo (la guarda que ya existía). |
+| `LT805` | La migración se detuvo: ya había excepciones repetidas por viaje y regla; hay que decidir a mano cuál queda. |
+
+En `/ops/trips/[id]` Operaciones ve las secciones «Incidencias» y «Excepciones», cada una con su formulario mientras el viaje siga abierto; las excepciones vigentes también aparecen junto al estado, y incidencias y excepciones se mezclan por hora con los cambios de estado en la cronología. El formulario de incidencias lleva una clave que genera el servidor en cada render de la página, así que enviarlo dos veces registra una sola incidencia. El formulario de excepciones ofrece solo las reglas aún no autorizadas. Cada lectura falla por separado y lo dice. La pantalla del conductor para registrar incidencias queda para E7: la función ya lo permite.
 - **Nacimiento del viaje**: quien crea un viaje por la API (Operaciones con su sesión o el servidor) lo crea `pendiente`; los demás estados se alcanzan por transición. Solo el dueño de la base (migraciones, SQL directo, datos de prueba) puede insertar en otro estado.
 
 ## Cierre

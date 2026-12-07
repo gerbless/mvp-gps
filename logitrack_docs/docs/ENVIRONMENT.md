@@ -159,6 +159,14 @@ bash supabase/tests/assign_trip_concurrency_test.sh
 bash supabase/tests/assign_trip_upgrade_test.sh
 ```
 
+Las incidencias y las excepciones autorizadas (MVP-41) terminan en `ALL INCIDENT AND EXCEPTION CHECKS PASSED`, `ALL INCIDENT AND EXCEPTION CONCURRENCY CHECKS PASSED` y `ALL INCIDENT AND EXCEPTION UPGRADE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/incidents_exceptions_test.sql
+bash supabase/tests/incidents_exceptions_concurrency_test.sh
+bash supabase/tests/incidents_exceptions_upgrade_test.sh
+```
+
 La lectura del detalle del viaje (MVP-40: eventos, evidencia y archivos por rol) termina en `ALL TRIP DETAIL ACCESS CHECKS PASSED`:
 
 ```bash

@@ -327,8 +327,8 @@ declare a uuid := pg_temp.mk(16, 'en_transito'); b uuid := pg_temp.mk(17, 'en_de
 begin
   perform pg_temp.denied(pg_temp.ops(), a, 'no_entregado', 'LT604');
   perform pg_temp.denied(pg_temp.ops(), b, 'no_entregado', 'LT604');
-  insert into incidents (trip_id, type, created_by) values (a, 'daño', '00000000-0000-0000-0000-000000003801');
-  insert into incidents (trip_id, type, created_by) values (b, 'ausente', '00000000-0000-0000-0000-000000003801');
+  insert into incidents (trip_id, type, description, created_by) values (a, 'daño', 'fixture', '00000000-0000-0000-0000-000000003801');
+  insert into incidents (trip_id, type, description, created_by) values (b, 'ausente', 'fixture', '00000000-0000-0000-0000-000000003801');
   assert pg_temp.go(pg_temp.ops(), a, 'no_entregado') = 'no_entregado', 'FAIL: not delivered with an incident (transit)';
   assert pg_temp.go(pg_temp.ops(), b, 'no_entregado') = 'no_entregado', 'FAIL: not delivered with an incident (destination)';
 end $$;
@@ -337,7 +337,7 @@ end $$;
 do $$
 declare a uuid := pg_temp.mk(18, 'en_transito'); b uuid := pg_temp.mk(19, 'en_transito');
 begin
-  insert into incidents (trip_id, type, created_by) values (b, 'daño', '00000000-0000-0000-0000-000000003801');
+  insert into incidents (trip_id, type, description, created_by) values (b, 'daño', 'fixture', '00000000-0000-0000-0000-000000003801');
   perform pg_temp.denied(pg_temp.ops(), a, 'no_entregado', 'LT604');
 end $$;
 
