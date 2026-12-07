@@ -14,7 +14,7 @@
 
 - [x] 3.1 `TRIP_LIFECYCLE.md` (detalle y cronología) y `EVIDENCE_AND_STORAGE.md` (URL firmada de Operaciones); comando de la prueba nueva en `ENVIRONMENT.md`
 - [x] 3.2 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; `run-all.sh` completo en verde
-- [ ] 3.3 Evaluación de riesgo nativa (ítem 2) y revisión si corresponde
+- [x] 3.3 Evaluación de riesgo nativa (ítem 2) y revisión si corresponde
 
 ## 4. Entrega
 
