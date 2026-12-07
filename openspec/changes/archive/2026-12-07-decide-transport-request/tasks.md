@@ -19,4 +19,4 @@
 ## 4. Cierre
 
 - [x] 4.1 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; `supabase db reset` y `run-all.sh` completos; mutación sobre la función SQL y el código nuevo
-- [ ] 4.2 Evaluación de riesgo nativa (migración, ítem 4) y revisión si corresponde
+- [x] 4.2 Evaluación de riesgo nativa (migración, ítem 4) y revisión si corresponde
