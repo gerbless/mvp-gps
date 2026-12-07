@@ -29,5 +29,5 @@ El workflow actual tiene un job `checks` (lint, formato, tipos, pruebas, build),
 
 - **Runner más lento que local:** las pruebas de concurrencia esperan con plazos de unos 10 s y las de actualización corren en paralelo. Un runner de 2 CPU podría volverlas inestables. Se vigilan las primeras ejecuciones antes de pedir que el check sea obligatorio; por eso eso queda fuera de este cambio.
 - **Descarga de imágenes en cada ejecución:** suma minutos al job. Aceptado: un caché de imágenes agrega complejidad y se evalúa solo si el tiempo molesta.
-- **El binario del CLI:** se descarga al instalar el paquete. Si pnpm bloqueara su script de instalación, `supabase start` fallaría en el runner; se comprueba con `pnpm exec supabase --version` en el job antes de arrancar.
+- **El binario del CLI:** el paquete `supabase` 3.5.0 no tiene script de instalación: el binario de Linux llega como dependencia opcional (`@supabase/cli-linux-x64`) ya fijada en `pnpm-lock.yaml`, así que `allowBuilds` no interviene. Si faltara, `supabase start` fallaría en su propio paso, a la vista; no hace falta un paso previo de comprobación.
 - **Lo único que prueba el job de verdad es su primera ejecución en GitHub;** la simulación local no reproduce el runner. Se observa con `gh run watch` al abrir el PR.
