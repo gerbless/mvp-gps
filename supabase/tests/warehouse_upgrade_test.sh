@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Applies the MVP-27 migration over data created before it (MVP-27). It resets the local
-# database several times and leaves it freshly reset. Local database only.
+# Applies the MVP-27 migration over data created before it (MVP-27). It works on its own clone of
+# the database as it was before the migration (MVP-73) and leaves the local database untouched.
+# Local database only.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
-cli="node_modules/.bin/supabase"
 before="20261206030000"
 
+source supabase/tests/lib/clone.sh
+clone_init "warehouse" "$before"
+
 sql() {
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA
+  clone_sql
 }
 
 fail() {
@@ -23,7 +25,7 @@ id() {
 
 # Trips: d1 delivered, d2 delivered, d3 pending.
 old_database() {
-  "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+  clone_fresh
   sql <<SQL
 insert into auth.users (id) values ('$(id 01)'), ('$(id 02)');
 insert into clients (id, name, rut) values ('$(id c1)', 'Upgrade Org', '70000023-0');
@@ -42,7 +44,7 @@ SQL
 }
 
 upgrade() {
-  "$cli" migration up --local 2>&1
+  clone_migrate
 }
 
 # refused <statement> <expected message>: the old database holds data the migration must stop on.
@@ -105,5 +107,4 @@ refused "insert into warehouse_entries (id, source, owner_name) values ('$(id e1
 refused "insert into warehouse_entries (id, source, owner_name) values ('$(id e1)', 'tercero', 'Odd event'); insert into warehouse_entry_events (entry_id, type) values ('$(id e1)', 'otro');" \
   "warehouse events exist with an unknown type"
 
-"$cli" db reset > /dev/null 2>&1 || fail "final reset"
 echo "ALL WAREHOUSE UPGRADE CHECKS PASSED"

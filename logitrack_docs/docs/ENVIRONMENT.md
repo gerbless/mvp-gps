@@ -81,6 +81,8 @@ Verificaciones: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` y `pnpm
 - Crear una nueva: `pnpm exec supabase migration new <nombre>`.
 - Una migración ya aplicada en remoto no se edita: la corrección va en una migración nueva.
 - `pnpm db:reset` reconstruye la base local desde cero (migraciones + seed). Útil para probar que las migraciones son reproducibles.
+- Toda la regresión SQL local de una vez (pruebas SQL, de concurrencia y de actualización, con el tiempo de cada fase): `bash supabase/tests/run-all.sh`. Reinicia la base local al empezar y la deja en la última migración; con `--no-reset` parte de la base como está. Tarda unos 6 minutos; antes eran unos 49 (MVP-73).
+- Las pruebas `*_upgrade_test.sh` no reinician `postgres`: cada una trabaja sobre su propia base clonada de una plantilla («la base antes de la migración»), que `supabase/tests/lib/clone.sh` construye una vez por versión y conjunto de migraciones y reutiliza después. Por eso se pueden correr solas o a la vez. Solo usan la base local.
 - Probar las reglas del esquema sobre una base local recién reconstruida:
 
 ```bash

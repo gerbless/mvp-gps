@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Applies the MVP-30 migration over data created before it (MVP-30). It resets the local
-# database several times and leaves it freshly reset. Local database only.
+# Applies the MVP-30 migration over data created before it (MVP-30). It works on its own clone of
+# the database as it was before the migration (MVP-73) and leaves the local database untouched.
+# Local database only.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
-cli="node_modules/.bin/supabase"
 before="20261206060000"
 
+source supabase/tests/lib/clone.sh
+clone_init "client_rut" "$before"
+
 sql() {
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA
+  clone_sql
 }
 
 fail() {
@@ -23,11 +25,11 @@ id() {
 
 # A database before the migration.
 old_database() {
-  "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+  clone_fresh
 }
 
 upgrade() {
-  "$cli" migration up --local 2>&1
+  clone_migrate
 }
 
 # refused <rut sql literal>: a client without a valid RUT stops the migration and changes nothing.
@@ -43,7 +45,7 @@ refused() {
 }
 
 # Clients with a valid RUT survive, in canonical form, with their sites.
-"$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+old_database
 sql <<SQL
 insert into clients (id, name, rut) values
   ('$(id c1)', 'Dotted', '76.000.000-0'),
@@ -71,5 +73,4 @@ refused "'   '"
 refused "'76000000-1'"
 refused "'760000000'"
 
-"$cli" db reset > /dev/null 2>&1 || fail "final reset"
 echo "ALL CLIENT RUT UPGRADE CHECKS PASSED"

@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Applies the MVP-25 migration over data created before it (MVP-25). It resets the local
-# database several times and leaves it freshly reset. Local database only.
+# Applies the MVP-25 migration over data created before it (MVP-25). It works on its own clone of
+# the database as it was before the migration (MVP-73) and leaves the local database untouched.
+# Local database only.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
-cli="node_modules/.bin/supabase"
 before="20261206011000"
 
+source supabase/tests/lib/clone.sh
+clone_init "trip_history" "$before"
+
 sql() {
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA
+  clone_sql
 }
 
 fail() {
@@ -40,12 +42,12 @@ trip() {
 }
 
 old_database() {
-  "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+  clone_fresh
   seed
 }
 
 upgrade() {
-  "$cli" migration up --local 2>&1
+  clone_migrate
 }
 
 chain() {
@@ -87,5 +89,4 @@ echo "insert into request_contacts (request_id, role, name, phone) values ('$(id
 output="$(upgrade || true)"
 echo "$output" | grep -q "request contacts exist without a name or a phone" || fail "blank contact was not refused"
 
-"$cli" db reset > /dev/null 2>&1 || fail "final reset"
 echo "ALL TRIP HISTORY UPGRADE CHECKS PASSED"
