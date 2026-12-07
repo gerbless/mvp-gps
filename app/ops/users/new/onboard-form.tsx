@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SELECT_CLASS } from "@/components/ui/select-class";
+import { PHONE_HINT, PHONE_PATTERN } from "@/lib/phone";
 import { onboardUser, type OnboardState, type OnboardValues } from "@/lib/users/onboard";
 
 type Organization = { id: string; name: string };
@@ -118,6 +119,8 @@ export function OnboardFields({
           type="tel"
           placeholder="+56912345678"
           autoComplete="off"
+          pattern={PHONE_PATTERN}
+          title={PHONE_HINT}
           defaultValue={values.phone}
           required
         />

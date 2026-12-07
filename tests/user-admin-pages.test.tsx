@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import UserPage from "../app/ops/users/[id]/page";
 import UsersPage from "../app/ops/users/page";
+import { PHONE_HINT, PHONE_PATTERN } from "../lib/phone";
 
 const getUser = vi.hoisted(() => vi.fn());
 const maybeSingle = vi.hoisted(() => vi.fn());
@@ -123,6 +124,15 @@ describe("user page", () => {
     expect(html).toContain("Desactivar cuenta");
     expect(html).toContain('value="+56911111111"');
     expect(html).not.toContain('name="organization"');
+  });
+
+  it("tells the browser the format of the phone", async () => {
+    signedIn();
+
+    const html = await detail(IDS.invited);
+
+    expect(html).toContain(`pattern="${PHONE_PATTERN}"`);
+    expect(html).toContain(`title="${PHONE_HINT}"`);
   });
 
   it("offers reactivation to a deactivated client and lets the organization change", async () => {

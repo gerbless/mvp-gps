@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAuthFailure } from "../auth/errors";
 import { readUser } from "../auth/user";
+import { normalizePhone } from "../phone";
 import { createClient } from "../supabase/server";
 
 export type AdminValues = { fullName: string; phone: string; organization: string };
@@ -80,7 +81,7 @@ export async function updateUser(state: AdminState, data: FormData): Promise<Adm
     ? await save(supabase, "update-user", "admin_update_user", {
         p_user_id: field(data, "id"),
         p_full_name: values.fullName,
-        p_phone: values.phone,
+        p_phone: normalizePhone(values.phone),
         p_client_id: values.organization || null,
       })
     : SERVICE_FAILURE;

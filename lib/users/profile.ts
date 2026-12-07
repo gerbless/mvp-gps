@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAuthFailure } from "../auth/errors";
 import { readUser } from "../auth/user";
+import { normalizePhone } from "../phone";
 import { createClient } from "../supabase/server";
 
 export type ProfileValues = { fullName: string; phone: string };
@@ -45,7 +46,7 @@ export async function updateProfile(state: ProfileState, data: FormData): Promis
 
   const { error, status } = await supabase.rpc("update_own_profile", {
     p_full_name: values.fullName,
-    p_phone: values.phone,
+    p_phone: normalizePhone(values.phone),
   });
   if (error) {
     const refusal = REFUSALS.get(error.code) ?? (status === 401 ? SESSION_REFUSED : undefined);

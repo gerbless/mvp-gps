@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAuthFailure } from "../auth/errors";
 import { readUser } from "../auth/user";
+import { normalizePhone } from "../phone";
 import { createClient } from "../supabase/server";
 
 const FIELDS = [
@@ -93,7 +94,7 @@ export async function onboardUser(state: OnboardState, data: FormData): Promise<
       email: values.email,
       fullName: values.fullName,
       role: values.role,
-      phone: values.phone,
+      phone: normalizePhone(values.phone ?? ""),
       clientId: creating ? "" : values.organization,
       clientName: creating ? values.clientName : "",
       clientRut: creating ? values.clientRut : "",

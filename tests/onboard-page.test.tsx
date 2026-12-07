@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OnboardFields } from "../app/ops/users/new/onboard-form";
 import NewUserPage from "../app/ops/users/new/page";
+import { PHONE_HINT, PHONE_PATTERN } from "../lib/phone";
 
 const getUser = vi.hoisted(() => vi.fn());
 const maybeSingle = vi.hoisted(() => vi.fn());
@@ -162,5 +163,12 @@ describe("onboarding fields", () => {
     expect(html).toContain('name="phone"');
     expect(html).toContain('value="+56912345678"');
     expect(html).not.toContain('name="organization"');
+  });
+
+  it("tells the browser the format of a driver's phone", () => {
+    const html = fields({ role: "conductor" });
+
+    expect(html).toContain(`pattern="${PHONE_PATTERN}"`);
+    expect(html).toContain(`title="${PHONE_HINT}"`);
   });
 });

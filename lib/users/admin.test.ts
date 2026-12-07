@@ -56,6 +56,30 @@ describe("updateUser", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
+  it.each([
+    ["9 1234 5678", "+56912345678"],
+    ["0056912345678", "+56912345678"],
+    ["+54 11 2345 6789", "+541123456789"],
+    ["", ""],
+    ["llamar luego", "llamar luego"],
+  ])("sends the phone %j as %j", async (phone, sent) => {
+    signedIn();
+    rpc.mockResolvedValue({ error: null, status: 204 });
+
+    await updateUser(previous, form({ ...typed, phone }));
+
+    expect(rpc.mock.calls[0][1].p_phone).toBe(sent);
+  });
+
+  it("keeps the phone as it was typed when the database refuses it", async () => {
+    signedIn();
+    rpc.mockResolvedValue({ error: { code: "LT103" }, status: 400 });
+
+    const state = await updateUser(previous, form({ ...typed, phone: "9 1234 567" }));
+
+    expect(state.values).toMatchObject({ phone: "9 1234 567" });
+  });
+
   it("sends no organization when the form has none", async () => {
     signedIn();
     rpc.mockResolvedValue({ error: null, status: 204 });

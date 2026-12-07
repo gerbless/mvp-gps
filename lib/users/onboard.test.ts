@@ -79,6 +79,30 @@ describe("onboardUser", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/ops/users/new");
   });
 
+  it.each([
+    ["9 1234 5678", "+56912345678"],
+    ["56 9 1234 5678", "+56912345678"],
+    ["+56912345678", "+56912345678"],
+    ["", ""],
+    ["llamar luego", "llamar luego"],
+  ])("sends the phone %j as %j", async (phone, sent) => {
+    signedIn();
+    invoke.mockResolvedValue({ data: { ok: true }, error: null });
+
+    await onboardUser(previous, form({ ...typed, role: "conductor", phone }));
+
+    expect(invoke.mock.calls[0][1].body.phone).toBe(sent);
+  });
+
+  it("keeps the phone as it was typed when the function refuses it", async () => {
+    signedIn();
+    invoke.mockResolvedValue(refusal(422, { error: "invalid", field: "phone" }));
+
+    const state = await onboardUser(previous, form({ ...typed, role: "conductor", phone: "9 12" }));
+
+    expect(state.values).toMatchObject({ phone: "9 12" });
+  });
+
   it("sends only the id of an existing organization", async () => {
     signedIn();
     invoke.mockResolvedValue({ data: { ok: true }, error: null });

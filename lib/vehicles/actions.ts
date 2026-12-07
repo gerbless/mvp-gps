@@ -6,6 +6,7 @@ import { logAuthFailure } from "../auth/errors";
 import { readUser } from "../auth/user";
 import { createClient } from "../supabase/server";
 import { isVehicleKind } from "./kinds";
+import { normalizePlate } from "./plate";
 
 // `attempt` changes on every answer so the form can be rebuilt with the values to show.
 export type VehicleState = {
@@ -18,13 +19,12 @@ export type VehicleState = {
 const SERVICE_FAILURE = "No pudimos conectar con el servicio. Intenta de nuevo en unos minutos.";
 const SESSION_REFUSED = "Tu sesión ya no es válida. Vuelve a iniciar sesión.";
 const FORBIDDEN = "No tienes permiso para administrar vehículos.";
-const PLATE = "Ingresa la patente (con al menos una letra o un número, máximo 20 caracteres).";
+const PLATE = "Ingresa una patente de 5 a 8 letras o números, por ejemplo AB-1234 o ABCD12.";
 const KIND = "Elige el tipo de vehículo.";
 const DUPLICATE = "Ya existe un vehículo con esa patente.";
 // Row level security hides a row it does not allow: an update that changes nothing cannot say which.
 const NOT_CHANGED =
   "No se pudo guardar: el vehículo ya no existe o no tienes permiso para editarlo.";
-const MAX_PLATE = 20;
 
 type Failure = { code?: string; message?: string };
 
@@ -68,22 +68,22 @@ function explain(operation: string, error: Failure, status: number) {
   return SERVICE_FAILURE;
 }
 
-// null when the data is valid; otherwise what to tell the person. The plate is kept as typed
-// (trimmed): the database decides whether it repeats another one.
-function problem(plate: string, kind: string) {
-  const trimmed = plate.trim();
-  if (!/[\p{L}\p{N}]/u.test(trimmed) || trimmed.length > MAX_PLATE) {
-    return PLATE;
+// The plate to save and what to tell the person when the data is not valid. The plate is saved in
+// upper case and as typed otherwise: the database decides whether it repeats another one.
+function check(plate: string, kind: string) {
+  const normalized = normalizePlate(plate);
+  if (!normalized) {
+    return { error: PLATE };
   }
-  return isVehicleKind(kind) ? null : KIND;
+  return isVehicleKind(kind) ? { plate: normalized } : { error: KIND };
 }
 
 export async function createVehicle(state: VehicleState, data: FormData): Promise<VehicleState> {
   const values = fields(data, ["plate", "kind"]);
   const attempt = state.attempt + 1;
-  const invalid = problem(values.plate, values.kind);
-  if (invalid) {
-    return { attempt, error: invalid, values };
+  const checked = check(values.plate, values.kind);
+  if (!checked.plate) {
+    return { attempt, error: checked.error, values };
   }
 
   const supabase = await signedInClient();
@@ -92,7 +92,7 @@ export async function createVehicle(state: VehicleState, data: FormData): Promis
   }
   const { error, status } = await supabase
     .from("vehicles")
-    .insert({ plate: values.plate.trim(), kind: values.kind })
+    .insert({ plate: checked.plate, kind: values.kind })
     .select("id")
     .single();
   if (error) {
@@ -106,9 +106,9 @@ export async function createVehicle(state: VehicleState, data: FormData): Promis
 export async function updateVehicle(state: VehicleState, data: FormData): Promise<VehicleState> {
   const values = fields(data, ["id", "plate", "kind"]);
   const attempt = state.attempt + 1;
-  const invalid = problem(values.plate, values.kind);
-  if (invalid) {
-    return { attempt, error: invalid, values };
+  const checked = check(values.plate, values.kind);
+  if (!checked.plate) {
+    return { attempt, error: checked.error, values };
   }
 
   const supabase = await signedInClient();
@@ -121,7 +121,7 @@ export async function updateVehicle(state: VehicleState, data: FormData): Promis
     status,
   } = await supabase
     .from("vehicles")
-    .update({ plate: values.plate.trim(), kind: values.kind })
+    .update({ plate: checked.plate, kind: values.kind })
     .eq("id", values.id)
     .select("id");
   if (error) {

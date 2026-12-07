@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SELECT_CLASS } from "@/components/ui/select-class";
+import { PHONE_HINT, PHONE_PATTERN } from "@/lib/phone";
 import { updateUser, type AdminState } from "@/lib/users/admin";
 import type { ListedUser } from "@/lib/users/list";
 
@@ -48,6 +49,8 @@ export function EditUserForm({
             name="phone"
             type="tel"
             placeholder="+56912345678"
+            pattern={PHONE_PATTERN}
+            title={PHONE_HINT}
             defaultValue={values.phone}
             required={user.role === "conductor"}
           />

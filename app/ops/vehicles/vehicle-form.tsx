@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SELECT_CLASS } from "@/components/ui/select-class";
 import type { VehicleState } from "@/lib/vehicles/actions";
 import { VEHICLE_KINDS } from "@/lib/vehicles/kinds";
+import { PLATE_HINT, PLATE_PATTERN } from "@/lib/vehicles/plate";
 
 const initialState: VehicleState = { attempt: 0 };
 
@@ -40,9 +41,11 @@ export function VehicleForm({
           <Input
             id={plateId}
             name="plate"
-            placeholder="AB-CD-12"
+            placeholder="AB-1234"
             autoComplete="off"
             maxLength={20}
+            pattern={PLATE_PATTERN}
+            title={PLATE_HINT}
             defaultValue={values.plate}
             required
           />
