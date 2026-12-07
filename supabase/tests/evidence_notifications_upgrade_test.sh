@@ -44,7 +44,7 @@ refused() {
   old_database
   echo "$1" | sql || fail "could not create the legacy data: $1"
   output="$(upgrade || true)"
-  echo "$output" | grep -q "$2" || fail "not refused ($2): $1"
+  grep -q "$2" <<<"$output" || fail "not refused ($2): $1"
   [ "$(echo "select to_regproc('guard_notification') is null and to_regclass('evidence_storage_path_key') is null;" | sql)" = "t" ] \
     || fail "the refused migration left objects behind ($2)"
 }

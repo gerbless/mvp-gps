@@ -37,7 +37,7 @@ refused() {
   old_database
   echo "insert into clients (name, rut) values ('Legacy', $1);" | sql || fail "could not create the legacy client: $1"
   output="$(upgrade || true)"
-  echo "$output" | grep -q "clients exist without a valid RUT" || fail "not refused: $1"
+  grep -q "clients exist without a valid RUT" <<<"$output" || fail "not refused: $1"
   [ "$(echo "select to_regproc('canonical_rut') is null and to_regproc('guard_site_client') is null and to_regproc('is_valid_rut') is null;" | sql)" = "t" ] \
     || fail "the refused migration left objects behind: $1"
   [ "$(echo "select is_nullable from information_schema.columns where table_name = 'clients' and column_name = 'rut';" | sql)" = "YES" ] \

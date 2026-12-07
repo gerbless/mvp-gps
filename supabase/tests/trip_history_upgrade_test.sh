@@ -81,12 +81,12 @@ echo "update trips set status = 'aceptado' where id = '$(id d1)';" | sql || fail
 old_database
 echo "update transport_requests set status = 'rechazada' where id = '$(id b1)';" | sql
 output="$(upgrade || true)"
-echo "$output" | grep -q "rejected requests exist without a reason" || fail "rejected request without reason was not refused"
+grep -q "rejected requests exist without a reason" <<<"$output" || fail "rejected request without reason was not refused"
 [ "$(echo "select to_regclass('trip_assignments') is null;" | sql)" = "t" ] || fail "the refused migration left a table behind"
 
 old_database
 echo "insert into request_contacts (request_id, role, name, phone) values ('$(id b1)', 'aviso', ' ', '+56911112222');" | sql
 output="$(upgrade || true)"
-echo "$output" | grep -q "request contacts exist without a name or a phone" || fail "blank contact was not refused"
+grep -q "request contacts exist without a name or a phone" <<<"$output" || fail "blank contact was not refused"
 
 echo "ALL TRIP HISTORY UPGRADE CHECKS PASSED"
