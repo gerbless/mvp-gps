@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { RequestDecision } from "@/components/request-decision";
 import { RequestStatusBadge } from "@/components/request-status-badge";
 import { placeOf } from "@/components/request-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { DecisionState } from "@/lib/requests/decide";
 import type { RequestContact, RequestDetail as Detail } from "@/lib/requests/read";
 import { formatSantiago } from "@/lib/time/format";
 
@@ -22,15 +24,31 @@ export function groupContacts(contacts: RequestContact[]) {
   })).filter((group) => group.people.length > 0);
 }
 
-// One request, read only. `base` is the address of the list, to go back to it.
+type Action = (state: DecisionState, data: FormData) => Promise<DecisionState>;
+
+// Who decided is for operations only: `showClient` is true for them and no one else.
+function decision(request: Detail, showWho: boolean): [string, string][] {
+  if (!request.decided_at) {
+    return [];
+  }
+  const when = formatSantiago(request.decided_at);
+  return [
+    ["Decidida", showWho && request.decider ? `${when} · ${request.decider.full_name}` : when],
+  ];
+}
+
+// One request. `base` is the address of the list, to go back to it. Only operations passes
+// `decide`, and the controls show while the request is waiting for a decision.
 export function RequestDetail({
   request,
   base,
   showClient,
+  decide,
 }: {
   request: Detail;
   base: string;
   showClient: boolean;
+  decide?: { approve: Action; reject: Action };
 }) {
   const rows: [string, string][] = [
     ...(showClient ? ([["Cliente", request.client?.name ?? "—"]] as [string, string][]) : []),
@@ -39,6 +57,7 @@ export function RequestDetail({
     ["Retiro", formatSantiago(request.pickup_at)],
     ["Carga", request.cargo_description],
     ["Creada", formatSantiago(request.created_at)],
+    ...decision(request, showClient),
   ];
 
   return (
@@ -80,6 +99,9 @@ export function RequestDetail({
             </ul>
           </section>
         ))}
+        {decide && request.status === "enviada" ? (
+          <RequestDecision requestId={request.id} approve={decide.approve} reject={decide.reject} />
+        ) : null}
       </CardContent>
     </Card>
   );

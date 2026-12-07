@@ -44,6 +44,8 @@ export type RequestContact = { role: string; name: string; phone: string };
 
 export type RequestDetail = ListedRequest & {
   reject_reason: string | null;
+  decided_at: string | null;
+  decider: { full_name: string } | null;
   request_contacts: RequestContact[];
 };
 
@@ -54,7 +56,7 @@ const LIST_COLUMNS =
 
 const DETAIL_COLUMNS =
   "id, status, pickup_at, cargo_description, origin_address, destination_address, created_at, " +
-  "reject_reason, client:clients(name), origin:sites!origin_site_id(name, address), " +
+  "reject_reason, decided_at, decider:profiles!decided_by(full_name), client:clients(name), origin:sites!origin_site_id(name, address), " +
   "destination:sites!destination_site_id(name, address), request_contacts(role, name, phone)";
 
 // The requests the session can read, newest first: a client sees its own, operations see all.

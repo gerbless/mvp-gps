@@ -328,7 +328,7 @@ describe("request detail", () => {
     expect(rejected).toContain("Rechazada");
     expect(rejected).toContain("Motivo del rechazo:");
     expect(rejected).toContain("Sin camiones esa semana");
-    expect(sent).not.toContain("Motivo del rechazo");
+    expect(sent).not.toContain("Motivo del rechazo:");
   });
 
   it.each([
