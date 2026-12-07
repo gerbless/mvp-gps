@@ -64,6 +64,7 @@ const areas = [
     home: OpsHome,
     destinations: [
       "/ops",
+      "/ops/requests",
       "/ops/requests/new",
       "/ops/users",
       "/ops/users/new",
@@ -81,6 +82,7 @@ const areas = [
     home: ClientHome,
     destinations: [
       "/cliente",
+      "/cliente/requests",
       "/cliente/requests/new",
       "/cliente/profile",
       "/auth/change-password",

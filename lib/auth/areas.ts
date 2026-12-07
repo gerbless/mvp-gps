@@ -18,6 +18,7 @@ function area(home: string, label: string, own: Area["links"] = []): Area {
 
 export const AREAS: Record<UserRole, Area> = {
   operaciones: area("/ops", "Operaciones", [
+    { href: "/ops/requests", label: "Solicitudes" },
     { href: "/ops/requests/new", label: "Nueva solicitud" },
     { href: "/ops/users", label: "Usuarios" },
     { href: "/ops/users/new", label: "Dar de alta un usuario" },
@@ -26,6 +27,7 @@ export const AREAS: Record<UserRole, Area> = {
     { href: "/ops/vehicles", label: "Vehículos" },
   ]),
   cliente: area("/cliente", "Cliente", [
+    { href: "/cliente/requests", label: "Solicitudes" },
     { href: "/cliente/requests/new", label: "Nueva solicitud" },
   ]),
   conductor: area("/conductor", "Conductor"),
