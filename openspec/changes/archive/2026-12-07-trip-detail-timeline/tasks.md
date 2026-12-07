@@ -18,5 +18,5 @@
 
 ## 4. Entrega
 
-- [ ] 4.1 Commit y PR (no hay migración que aplicar al remoto)
-- [ ] 4.2 Archivar el cambio, comentar y cerrar MVP-40 en Jira
+- [x] 4.1 Commit y PR (no hay migración que aplicar al remoto)
+- [x] 4.2 Archivar el cambio, comentar y cerrar MVP-40 en Jira
