@@ -15,4 +15,4 @@
 - [x] 3.2 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; `run-all.sh` completo; mutación sobre el cambio de `run-all.sh` y el workflow
 - [x] 3.3 Evaluación de riesgo nativa (CI, ítem 5) y revisión si corresponde
 - [x] 3.5 Seguimientos de la revisión: `RUN_ALL_TESTS_DIR` y pruebas del `run-all.sh` real contra un `docker` falso que atan el nombre del fallo con su log (R3-001); el diagnóstico del paso de plantillas (R4-001) ya sale por stderr (`clone_fail`) y no necesita código
-- [ ] 3.4 Primera ejecución en GitHub observada con `gh run watch` tras abrir el PR; resultado y tiempo anotados
+- [x] 3.4 Primera ejecución en GitHub observada con `gh run watch` tras abrir el PR; resultado y tiempo anotados
