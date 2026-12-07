@@ -20,5 +20,5 @@
 
 ## 4. Entrega
 
-- [ ] 4.1 Commit, PR y migración aplicada a `logitrack-mvp` con autorización explícita (dry-run primero)
-- [ ] 4.2 Archivar el cambio, comentar y cerrar MVP-38 en Jira
+- [x] 4.1 Commit, PR y migración aplicada a `logitrack-mvp` con autorización explícita (dry-run primero)
+- [x] 4.2 Archivar el cambio, comentar y cerrar MVP-38 en Jira
