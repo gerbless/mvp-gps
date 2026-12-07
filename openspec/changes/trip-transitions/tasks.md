@@ -16,7 +16,7 @@
 - [x] 3.1 Ajustar las pruebas existentes que la guarda afecte; `run-all.sh` completo en verde
 - [x] 3.2 `TRIP_LIFECYCLE.md` (API, quién hace qué, motivo) y comandos de prueba en `ENVIRONMENT.md`; `AUTH_AND_ROLES.md` si corresponde
 - [x] 3.3 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; barrido de mutación sobre la migración
-- [ ] 3.4 Evaluación de riesgo nativa (ítem 2) y revisión si corresponde
+- [x] 3.4 Evaluación de riesgo nativa (ítem 2) y revisión si corresponde
 
 ## 4. Entrega
 
