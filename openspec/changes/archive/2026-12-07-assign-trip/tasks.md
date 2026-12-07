@@ -23,5 +23,5 @@
 
 ## 5. Entrega
 
-- [ ] 5.1 Commit, PR y migración aplicada a `logitrack-mvp` con autorización explícita
-- [ ] 5.2 Archivar el cambio, comentar y cerrar MVP-39 en Jira
+- [x] 5.1 Commit, PR y migración aplicada a `logitrack-mvp` con autorización explícita
+- [x] 5.2 Archivar el cambio, comentar y cerrar MVP-39 en Jira
