@@ -126,14 +126,21 @@ export function OnboardFields({
   );
 }
 
-export function OnboardForm({ organizations }: { organizations: Organization[] }) {
+export function OnboardForm({
+  organizations,
+  role,
+}: {
+  organizations: Organization[];
+  // The role to start with, before anything has been answered.
+  role?: string;
+}) {
   const [state, action, pending] = useActionState(onboardUser, initialState);
 
   return (
     <form action={action} className="flex flex-col gap-4">
       {/* Rebuilt after each answer: React resets the form and a select would lose its value. */}
       <div key={state.attempt} className="flex flex-col gap-4">
-        <OnboardFields organizations={organizations} values={state.values ?? {}} />
+        <OnboardFields organizations={organizations} values={state.values ?? { role }} />
       </div>
       {state.error && (
         <p role="alert" className="text-destructive text-sm">
