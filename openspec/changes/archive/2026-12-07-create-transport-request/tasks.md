@@ -22,4 +22,4 @@
 ## 4. Cierre
 
 - [x] 4.1 `lint`, `format:check`, `typecheck`, `test` (934) y `build` en verde; todo el SQL en verde; mutación sobre la conversión de hora, la acción, las lecturas, el formulario y la función (90 mutaciones, 2 sobrevivientes interactivos de React sin prueba posible sin DOM)
-- [ ] 4.2 Verificador independiente (migración, ítem 1) y evaluación de riesgo nativa con revisión si corresponde
+- [x] 4.2 Revisión nativa (PR #52): hallazgo crítico R3-001 corregido y validado; aprobada
