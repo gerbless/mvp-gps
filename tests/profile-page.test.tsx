@@ -6,7 +6,7 @@ import DriverProfile from "../app/conductor/profile/page";
 import OpsProfile from "../app/ops/profile/page";
 
 const getUser = vi.hoisted(() => vi.fn());
-const tables = vi.hoisted(() => ({ session: vi.fn(), details: vi.fn(), drivers: vi.fn() }));
+const tables = vi.hoisted(() => ({ session: vi.fn(), details: vi.fn(), assignments: vi.fn() }));
 
 // The guard reads `role, active`; the profile view reads the person's details.
 vi.mock("@/lib/supabase/server", () => ({
@@ -14,14 +14,10 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser },
     from: (table: string) => ({
       select: (columns: string) => ({
-        eq: () => ({
-          maybeSingle:
-            table === "drivers"
-              ? tables.drivers
-              : columns.includes("active")
-                ? tables.session
-                : tables.details,
-        }),
+        eq: (column: string, value: string) =>
+          table === "driver_vehicle_assignments"
+            ? { is: (flag: string, none: unknown) => tables.assignments(column, value, flag, none) }
+            : { maybeSingle: columns.includes("active") ? tables.session : tables.details },
       }),
     }),
   }),
@@ -51,7 +47,7 @@ function signedIn(role: Role, details: object = {}) {
       ...details,
     }),
   );
-  tables.drivers.mockResolvedValue(ok({ vehicles: { plate: "ABCD12", kind: "tracto" } }));
+  tables.assignments.mockResolvedValue(ok([{ vehicles: { plate: "ABCD12", kind: "tracto" } }]));
 }
 const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) };
 const render = async (page: (p: typeof props) => Promise<ReactElement>) =>
@@ -109,10 +105,10 @@ describe("profile view", () => {
 
     expect(shown).toContain("Constructora Andes");
     expect(shown).not.toContain("Vehículo");
-    expect(tables.drivers).not.toHaveBeenCalled();
+    expect(tables.assignments).not.toHaveBeenCalled();
   });
 
-  it("shows a driver the assigned vehicle", async () => {
+  it("shows a driver the vehicle assigned", async () => {
     signedIn("conductor");
 
     const shown = text(await render(DriverProfile));
@@ -121,16 +117,43 @@ describe("profile view", () => {
     expect(shown).toContain("Tracto");
   });
 
-  it.each([null, { vehicles: null }])("says when a driver has no vehicle (%j)", async (row) => {
+  it("shows a driver every vehicle held, by plate, and reads only their own open assignments", async () => {
     signedIn("conductor");
-    tables.drivers.mockResolvedValue(ok(row));
+    tables.assignments.mockResolvedValue(
+      ok([
+        { vehicles: { plate: "EF9012", kind: "camion" } },
+        { vehicles: { plate: "ABCD12", kind: "tracto" } },
+      ]),
+    );
 
-    expect(text(await render(DriverProfile))).toContain("Sin vehículo asignado");
+    const shown = text(await render(DriverProfile));
+
+    expect(shown.indexOf("ABCD12")).toBeGreaterThan(-1);
+    expect(shown.indexOf("ABCD12")).toBeLessThan(shown.indexOf("EF9012"));
+    expect(shown).toContain("Camión");
+    expect(tables.assignments).toHaveBeenCalledWith("driver_id", "user-1", "unassigned_at", null);
   });
+
+  it("reads the vehicle of an assignment whether it comes as an object or as a list", async () => {
+    signedIn("conductor");
+    tables.assignments.mockResolvedValue(ok([{ vehicles: [{ plate: "GH3456", kind: "tracto" }] }]));
+
+    expect(text(await render(DriverProfile))).toContain("GH3456");
+  });
+
+  it.each([[[]], [[{ vehicles: null }]]])(
+    "says when a driver has no vehicle (%j)",
+    async (rows) => {
+      signedIn("conductor");
+      tables.assignments.mockResolvedValue(ok(rows));
+
+      expect(text(await render(DriverProfile))).toContain("Sin vehículo asignado");
+    },
+  );
 
   it.each([
     ["profile", "details"],
-    ["vehicle", "drivers"],
+    ["vehicle", "assignments"],
   ] as const)("asks to reload when the %s cannot be read", async (_what, source) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     signedIn("conductor");

@@ -113,13 +113,13 @@ describe("drivers page", () => {
     expect(html).toContain("Desactivado");
   });
 
-  it("links each driver to the account and offers a new driver with the role chosen", async () => {
+  it("links each driver to its page and offers a new driver with the role chosen", async () => {
     signedIn();
 
     const html = await page();
 
-    expect(html).toContain(`href="/ops/users/${ANA.id}"`);
-    expect(html).toContain(`href="/ops/users/${CARLA.id}"`);
+    expect(html).toContain(`href="/ops/drivers/${ANA.id}"`);
+    expect(html).toContain(`href="/ops/drivers/${CARLA.id}"`);
     expect(html).toContain('href="/ops/users/new?role=conductor"');
     expect(html).toContain("Nuevo conductor");
   });

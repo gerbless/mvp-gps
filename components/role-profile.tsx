@@ -6,6 +6,7 @@ import { logAuthFailure } from "@/lib/auth/errors";
 import { requireRole } from "@/lib/auth/guard";
 import type { UserRole } from "@/lib/auth/profile";
 import type { createClient } from "@/lib/supabase/server";
+import { kindLabel } from "@/lib/vehicles/kinds";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 type Details = {
@@ -14,13 +15,7 @@ type Details = {
   phone_verified_at: string | null;
   clients: { name: string } | null;
 };
-type Vehicle = { plate: string; kind: "camion" | "tracto" | "semirremolque" };
-
-const VEHICLE_KINDS: Record<Vehicle["kind"], string> = {
-  camion: "Camión",
-  tracto: "Tracto",
-  semirremolque: "Semirremolque",
-};
+type Vehicle = { plate: string; kind: string };
 
 // Both reads use the person's own session, so row level security applies.
 async function readDetails(supabase: Client, userId: string) {
@@ -36,18 +31,22 @@ async function readDetails(supabase: Client, userId: string) {
   return data as unknown as Details;
 }
 
-// `undefined` means unreadable; `null` means no vehicle assigned.
-async function readVehicle(supabase: Client, userId: string) {
+// The vehicles the driver holds now, by plate. `undefined` means unreadable; an empty list means
+// none assigned. Row level security already limits the rows to the driver's own.
+async function readVehicles(supabase: Client, userId: string) {
   const { data, error, status } = await supabase
-    .from("drivers")
+    .from("driver_vehicle_assignments")
     .select("vehicles(plate, kind)")
-    .eq("id", userId)
-    .maybeSingle();
+    .eq("driver_id", userId)
+    .is("unassigned_at", null);
   if (error) {
     logAuthFailure("read-vehicle", { name: error.code, status });
     return undefined;
   }
-  return (data as unknown as { vehicles: Vehicle | null } | null)?.vehicles ?? null;
+  return (data as unknown as { vehicles: Vehicle | Vehicle[] | null }[])
+    .map((row) => (Array.isArray(row.vehicles) ? row.vehicles[0] : row.vehicles))
+    .filter((vehicle): vehicle is Vehicle => Boolean(vehicle))
+    .sort((a, b) => a.plate.localeCompare(b.plate));
 }
 
 function Entry({ label, children }: { label: string; children: React.ReactNode }) {
@@ -65,11 +64,11 @@ export async function roleProfile(role: UserRole) {
     return <AuthUnavailable />;
   }
   const { supabase, user } = access;
-  const [details, vehicle] = await Promise.all([
+  const [details, vehicles] = await Promise.all([
     readDetails(supabase, user.id),
-    role === "conductor" ? readVehicle(supabase, user.id) : null,
+    role === "conductor" ? readVehicles(supabase, user.id) : null,
   ]);
-  if (!details || vehicle === undefined) {
+  if (!details || vehicles === undefined) {
     return <AuthUnavailable />;
   }
 
@@ -92,9 +91,13 @@ export async function roleProfile(role: UserRole) {
                   : "Sin verificar"}
             </Entry>
             {role === "conductor" && (
-              <Entry label="Vehículo asignado">
-                {vehicle
-                  ? `${vehicle.plate} · ${VEHICLE_KINDS[vehicle.kind]}`
+              <Entry label="Vehículos asignados">
+                {vehicles?.length
+                  ? vehicles.map((vehicle) => (
+                      <span key={vehicle.plate} className="block">
+                        {vehicle.plate} · {kindLabel(vehicle.kind)}
+                      </span>
+                    ))
                   : "Sin vehículo asignado"}
               </Entry>
             )}

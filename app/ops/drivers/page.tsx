@@ -48,7 +48,7 @@ export default async function DriversPage() {
                   {drivers.map((driver) => (
                     <tr key={driver.id} className="border-t">
                       <td className="py-2 pr-4">
-                        <Link href={`/ops/users/${driver.id}`} className="underline">
+                        <Link href={`/ops/drivers/${driver.id}`} className="underline">
                           {driver.full_name}
                         </Link>
                       </td>
