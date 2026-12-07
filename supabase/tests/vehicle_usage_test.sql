@@ -304,6 +304,37 @@ begin
   assert (select count(*) from driver_vehicle_assignments) = 0, 'FAIL: client reads assignments';
 end $$;
 
+\echo 'operations closes an assignment through row level security and a driver cannot (MVP-32)'
+reset role;
+insert into vehicles (id, plate) values ('00000000-0000-0000-0000-0000000025a9', 'RLS-CLOSE');
+insert into driver_vehicle_assignments (driver_id, vehicle_id)
+  values ('00000000-0000-0000-0000-000000002503', '00000000-0000-0000-0000-0000000025a9');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002503","role":"authenticated"}', true);
+do $$
+declare closed int;
+begin
+  with u as (
+    update driver_vehicle_assignments set unassigned_at = now()
+    where vehicle_id = '00000000-0000-0000-0000-0000000025a9' returning 1)
+  select count(*) into closed from u;
+  assert closed = 0, 'FAIL: a driver closed an assignment';
+end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002501","role":"authenticated"}', true);
+do $$
+declare closed int;
+begin
+  with u as (
+    update driver_vehicle_assignments set unassigned_at = now()
+    where driver_id = '00000000-0000-0000-0000-000000002503'
+      and vehicle_id = '00000000-0000-0000-0000-0000000025a9' and unassigned_at is null returning 1)
+  select count(*) into closed from u;
+  assert closed = 1, 'FAIL: operations did not close the assignment';
+  assert (select unassigned_by = '00000000-0000-0000-0000-000000002501' and unassigned_at > now() - interval '1 day'
+    from driver_vehicle_assignments where vehicle_id = '00000000-0000-0000-0000-0000000025a9'),
+    'FAIL: the server names who removed the vehicle';
+end $$;
+
 reset role;
 set local role anon;
 select pg_temp.refused($$select 1 from vehicle_usage$$, '42501');
