@@ -131,6 +131,15 @@ describe("trip list", () => {
     expect(await open()).toContain(`href="/ops/requests/${REQUEST_ID}"`);
   });
 
+  it("links the code of each trip to its detail", async () => {
+    signedIn("operaciones");
+    listed([TRIP]);
+
+    expect(await open()).toMatch(
+      new RegExp(`<a [^>]*href="/ops/trips/${TRIP.id}"[^>]*>V-0001</a>`),
+    );
+  });
+
   it("asks for the newest trips first and no more than one hundred", async () => {
     signedIn("operaciones");
     listed([TRIP]);

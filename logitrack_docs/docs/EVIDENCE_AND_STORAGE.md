@@ -49,6 +49,7 @@ sequenceDiagram
   - El conductor puede subir a rutas de sus viajes.
   - Operaciones puede leer todo.
   - El cliente puede leer la evidencia de sus viajes.
+  - El detalle del viaje de Operaciones (MVP-40) abre cada archivo con una URL firmada de 10 minutos (`createSignedUrls`), creada en el servidor con la sesión de Operaciones; la ruta del archivo no llega a la pantalla, solo el enlace. Un archivo que no se puede firmar se muestra como «no disponible».
   - El acceso público (enlace de evidencia) **no** se da por el bucket, sino vía Edge Function con URL firmada temporal. Ver `NOTIFICATIONS.md`.
 
 ## Integridad

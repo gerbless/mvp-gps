@@ -98,6 +98,15 @@ La base garantiza, aunque dos acciones lleguen a la vez:
 - Una transición rechazada no deja evento.
 - `trip_assignments` guarda quién tuvo asignado el viaje y cuándo: se reasigna antes de aceptar sin perder la historia. Desde `aceptado` no cambia.
 
+## Detalle del viaje y cronología (MVP-40)
+
+- `/ops/trips` enlaza el código de cada viaje a `/ops/trips/[id]`, el detalle para Operaciones (el `requireRole` es comodidad: el aislamiento lo da la RLS).
+- **Cabecera**: código, estado, cliente, ruta, retiro (enlace a la solicitud), conductor y vehículo; «Sin asignar» si aún no los tiene.
+- **Cronología**: los eventos de `trip_events` del más antiguo al más reciente (desempate por `id`), con la hora de Santiago, el cambio de estado, quién lo hizo (o «Sistema» si no fue una persona) y el motivo si lo hay. El primer evento se lee «Viaje creado · Pendiente». Hasta 200 eventos; la pantalla avisa si llega al tope.
+- **Evidencia**: las filas de `evidence` agrupadas por etapa (salida, ruta, llegada, entrega; una etapa desconocida va al final), con tipo, hora y, en la entrega, quién firmó. Hasta 200 archivos.
+- Cada lectura falla por separado: si no se pueden leer los eventos o la evidencia, esa sección lo dice («No pudimos leer…») sin ocultar el resto y sin confundirlo con «aún no tiene». Un viaje inexistente o un id mal formado es 404; una lectura fallida del viaje es «Servicio no disponible».
+- Sin migración: son lecturas bajo las políticas existentes (`trip_events_ops_select`, `evidence_ops_select`, `evidence_ops_read`). `supabase/tests/trip_detail_access_test.sql` fija quién ve qué: Operaciones todo, el cliente y el conductor del viaje lo suyo y los demás nada.
+
 ## Reglas de negocio (implementar en servidor)
 
 | ID | Regla |
