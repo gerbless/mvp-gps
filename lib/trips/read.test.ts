@@ -9,6 +9,8 @@ const TRIP = {
   code: "V-0001",
   status: "pendiente",
   created_at: "2026-12-07T10:00:00+00:00",
+  driver_id: null,
+  vehicle: null,
   request: {
     id: "request-1",
     pickup_at: "2026-12-10T12:30:00+00:00",
@@ -51,7 +53,7 @@ describe("listTrips", () => {
       ["from", "trips"],
       [
         "select",
-        "id, code, status, created_at, " +
+        "id, code, status, created_at, driver_id, vehicle:vehicles(plate), " +
           "request:transport_requests(id, pickup_at, origin_address, destination_address, " +
           "client:clients(name), origin:sites!origin_site_id(name, address), " +
           "destination:sites!destination_site_id(name, address))",

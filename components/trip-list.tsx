@@ -1,14 +1,55 @@
 import Link from "next/link";
 import { placeOf } from "@/components/request-list";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TripAssign } from "@/components/trip-assign";
+import type { AssignState } from "@/lib/trips/assign";
+import type { Assignable } from "@/lib/trips/assignable";
 import { TRIP_LIMIT, type ListedTrip } from "@/lib/trips/read";
 import { tripStatusLabel } from "@/lib/trips/status";
 import { formatSantiago } from "@/lib/time/format";
 
-const TITLES = ["Código", "Retiro", "Cliente", "Ruta", "Estado"];
+const TITLES = ["Código", "Retiro", "Cliente", "Ruta", "Estado", "Asignación"];
+
+type Assign = (state: AssignState, data: FormData) => Promise<AssignState>;
+
+// What a trip has: its driver and vehicle once assigned, or the way to assign a pending one. When
+// the free resources could not be read, a pending trip says so instead of offering a form.
+function Assignment({
+  trip,
+  assignable,
+  assign,
+}: {
+  trip: ListedTrip;
+  assignable: Assignable | null;
+  assign: Assign;
+}) {
+  if (trip.driver_id && trip.vehicle) {
+    const driver = assignable?.names[trip.driver_id];
+    return <span>{driver ? `${driver} · ${trip.vehicle.plate}` : trip.vehicle.plate}</span>;
+  }
+  if (trip.status !== "pendiente") {
+    return <span>—</span>;
+  }
+  if (!assignable) {
+    return (
+      <span className="text-muted-foreground text-sm">
+        No pudimos leer los conductores y vehículos disponibles.
+      </span>
+    );
+  }
+  return <TripAssign tripId={trip.id} options={assignable} assign={assign} />;
+}
 
 // The trips of operations, newest first. The pickup of each one links to its request.
-export function TripList({ trips }: { trips: ListedTrip[] }) {
+export function TripList({
+  trips,
+  assignable,
+  assign,
+}: {
+  trips: ListedTrip[];
+  assignable: Assignable | null;
+  assign: Assign;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -54,10 +95,13 @@ export function TripList({ trips }: { trips: ListedTrip[] }) {
                           )}`
                         : "—"}
                     </td>
-                    <td className="py-2">
+                    <td className="py-2 pr-4">
                       <span className="inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium">
                         {tripStatusLabel(trip.status)}
                       </span>
+                    </td>
+                    <td className="py-2">
+                      <Assignment trip={trip} assignable={assignable} assign={assign} />
                     </td>
                   </tr>
                 ))}
