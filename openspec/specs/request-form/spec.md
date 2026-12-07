@@ -14,9 +14,9 @@ El formulario de nueva solicitud SHALL estar disponible para el Cliente en `/cli
 - **WHEN** un Conductor abre cualquiera de las dos, o un Cliente abre la de Operaciones, o Operaciones abre la del Cliente
 - **THEN** la aplicación lo lleva a su inicio
 
-#### Scenario: Enlace de navegación
+#### Scenario: Enlaces de navegación
 - **WHEN** un Cliente o Operaciones abre cualquier pantalla de su área
-- **THEN** la navegación incluye «Nueva solicitud»
+- **THEN** la navegación incluye «Solicitudes» y «Nueva solicitud»
 
 #### Scenario: Lectura que falla
 - **WHEN** no se pueden leer los sitios o los clientes
