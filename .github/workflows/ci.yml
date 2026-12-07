@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+    # `edited` too, so that renaming a pull request in or out of `docs(` runs or skips the jobs again.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -10,6 +12,9 @@ permissions:
 
 jobs:
   checks:
+    # A pull request whose title starts with `docs(` skips this job. A skipped job counts as passed for the
+    # required checks. Pushes to main always run it.
+    if: github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'docs(')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -36,6 +41,9 @@ jobs:
   # The database rules (RLS, permissions, functions, triggers, concurrency, upgrades), on the Supabase of
   # the runner. It reaches no project and uses no secrets. One script runs every test in supabase/tests/.
   database:
+    # A pull request whose title starts with `docs(` skips this job. A skipped job counts as passed for the
+    # required checks. Pushes to main always run it.
+    if: github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'docs(')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

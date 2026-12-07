@@ -22,7 +22,9 @@ const runCommands = (text: string) =>
 
 describe("Continuous integration workflow", () => {
   it("runs on every pull request and on pushes to main", () => {
-    expect(read()).toMatch(/^on:\n {2}pull_request:\n {2}push:\n {4}branches: \[main\]\n/m);
+    expect(read()).toMatch(
+      /^on:\n {2}pull_request:\n(?: {4}#.*\n)* {4}types: \[opened, synchronize, reopened, edited\]\n {2}push:\n {4}branches: \[main\]\n/m,
+    );
     expect(read()).not.toContain("pull_request_target");
   });
 
@@ -44,7 +46,17 @@ describe("Continuous integration workflow", () => {
 
   it("does not let a failing check pass", () => {
     expect(read()).not.toContain("continue-on-error");
-    expect(read()).not.toMatch(/^\s*(- )?(if|shell):/m);
+    expect(read()).not.toMatch(/^\s*(- )?shell:/m);
+    expect(read()).not.toMatch(/^ {6,}(- )?if:/m);
+  });
+
+  it("skips both jobs only for a pull request titled docs( and never on a push", () => {
+    const condition =
+      "if: github.event_name != 'pull_request' || !startsWith(github.event.pull_request.title, 'docs(')";
+
+    expect(read().match(/^ {4}if: .*$/gm)).toEqual([`    ${condition}`, `    ${condition}`]);
+    expect(job("checks")).toContain(`    ${condition}\n`);
+    expect(job("database")).toContain(`    ${condition}\n`);
   });
 
   it("only reads the repository and uses no secrets", () => {
