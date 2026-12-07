@@ -22,4 +22,4 @@
 - [x] 4.1 Enlaces «Conductores» y «Vehículos» en `lib/auth/areas.ts` y su prueba
 - [x] 4.2 Aislamiento por rol sobre vehículos: ya cubierto en `rls_isolation_test.sql` y `masters_test.sql`; sin cambios de esquema no hace falta otro caso
 - [x] 4.3 `lint`, `format:check`, `typecheck`, `test` (648) y `build` en verde; mutación sobre las acciones y lecturas (40 mutaciones, 1 equivalente)
-- [ ] 4.4 Evaluación de riesgo nativa del commit (sin elementos de riesgo alto: sin migraciones, sin contratos externos)
+- [x] 4.4 Revisión nativa del commit (PR #46): aprobada, sin bloqueantes
