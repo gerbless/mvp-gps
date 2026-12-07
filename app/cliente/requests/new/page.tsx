@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { AuthUnavailable } from "@/components/auth-unavailable";
 import { RequestForm } from "@/components/request-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +26,7 @@ export default async function NewClientRequestPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RequestForm action={createRequest} initialKey={randomUUID()} sites={sites} />
+          <RequestForm action={createRequest} sites={sites} />
         </CardContent>
       </Card>
     </main>

@@ -31,10 +31,20 @@ export function nextRows(current: number, step: 1 | -1) {
   return Math.min(Math.max(current + step, 1), MAX_NOTICES);
 }
 
-// The creation key to send: the one of the request just filed (a new one), the one that was
-// typed when an attempt was refused (so a retry is the same attempt), or the first of the page.
-export function keyFor(state: RequestState, initialKey: string) {
-  return state.key ?? state.values?.creationKey ?? initialKey;
+// The creation key the form holds: the one of the request just filed (a new one) or the one of an
+// attempt that was refused (so a retry is the same attempt). Empty before the first attempt.
+export function keyFor(state: RequestState) {
+  return state.key ?? state.values?.creationKey ?? "";
+}
+
+// Gives the first attempt its key when it is sent, in the browser. A key made by the server
+// could come back from the page cache after it was used, and a new request would be taken for
+// the old one. The same form keeps its key, so a double tap or a retry is one attempt.
+export function fillKey(form: { elements: { namedItem: (name: string) => unknown } }) {
+  const input = form.elements.namedItem("creationKey") as { value: string } | null;
+  if (input && input.value === "") {
+    input.value = crypto.randomUUID();
+  }
 }
 
 // The rows of notice contacts to show again after an answer: up to the last one with something typed.
@@ -287,21 +297,23 @@ export function RequestFields({
 // it; the key stays the same until the request is filed, so a retry never files it twice.
 export function RequestForm({
   action,
-  initialKey,
   sites,
   clients,
 }: {
   action: Action;
-  initialKey: string;
   sites: RequestSite[];
   clients?: { id: string; name: string }[];
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const values = state.values ?? {};
-  const key = keyFor(state, initialKey);
+  const key = keyFor(state);
 
   return (
-    <form action={formAction} className="flex flex-col gap-6">
+    <form
+      action={formAction}
+      onSubmit={(event) => fillKey(event.currentTarget)}
+      className="flex flex-col gap-6"
+    >
       <input type="hidden" name="creationKey" value={key} />
       <div key={state.attempt}>
         <RequestFields values={values} sites={sites} clients={clients} />

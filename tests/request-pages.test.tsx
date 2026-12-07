@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ClientRequestPage from "../app/cliente/requests/new/page";
 import OpsRequestPage from "../app/ops/requests/new/page";
-import { RequestFields, keyFor, nextRows, sitesOf } from "../components/request-form";
+import { RequestFields, fillKey, keyFor, nextRows, sitesOf } from "../components/request-form";
 import { PHONE_HINT, PHONE_PATTERN } from "../lib/phone";
 
 const getUser = vi.hoisted(() => vi.fn());
@@ -54,8 +54,6 @@ const SITES = [
     address: "Ruta 5",
   },
 ];
-const UUID =
-  /name="creationKey" value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/;
 
 function signedIn(role: string) {
   getUser.mockResolvedValue({ data: { user: { id: "me", email: "me@example.com" } } });
@@ -131,7 +129,9 @@ describe("new request form for a client", () => {
 
     const html = await clientPage();
 
-    expect(html).toMatch(UUID);
+    // The key is made by the browser when the form is shown, never by the server: a page
+    // from the cache could bring back a key that was already used.
+    expect(field(html, "creationKey")).toContain('value=""');
     expect(html).toContain('type="datetime-local"');
     expect(html).toContain("<textarea");
     expect(html).toContain('maxLength="1000"');
@@ -212,7 +212,9 @@ describe("new request form for operations", () => {
     expect(html).toContain("Constructora Alfa");
     expect(html).toContain("Minera Beta");
     expect(html).toContain("Elige un cliente");
-    expect(html).toMatch(UUID);
+    // The key is made by the browser when the form is shown, never by the server: a page
+    // from the cache could bring back a key that was already used.
+    expect(field(html, "creationKey")).toContain('value=""');
   });
 
   it("offers no site until a client is chosen", async () => {
@@ -377,21 +379,44 @@ describe("what was typed", () => {
 });
 
 describe("keyFor", () => {
-  const initial = "initial-key";
-
   it("takes the key of the request just filed", () => {
-    expect(keyFor({ attempt: 2, key: "next", values: { creationKey: "typed" } }, initial)).toBe(
-      "next",
-    );
+    expect(keyFor({ attempt: 2, key: "next", values: { creationKey: "typed" } })).toBe("next");
   });
 
   it("keeps the typed key after a refused attempt", () => {
-    expect(keyFor({ attempt: 2, error: "x", values: { creationKey: "typed" } }, initial)).toBe(
-      "typed",
-    );
+    expect(keyFor({ attempt: 2, error: "x", values: { creationKey: "typed" } })).toBe("typed");
   });
 
-  it("starts with the key of the page", () => {
-    expect(keyFor({ attempt: 0 }, initial)).toBe(initial);
+  it("has no key before the first attempt", () => {
+    expect(keyFor({ attempt: 0 })).toBe("");
+  });
+});
+
+describe("fillKey", () => {
+  const formOf = (input: { value: string } | null) => ({
+    elements: { namedItem: (name: string) => (name === "creationKey" ? input : null) },
+  });
+
+  it("gives the first attempt a new key, different each time the form is shown", () => {
+    const first = { value: "" };
+    const second = { value: "" };
+
+    fillKey(formOf(first));
+    fillKey(formOf(second));
+
+    expect(first.value).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(second.value).not.toBe(first.value);
+  });
+
+  it("keeps the key of an attempt that is repeated", () => {
+    const input = { value: "already-made" };
+
+    fillKey(formOf(input));
+
+    expect(input.value).toBe("already-made");
+  });
+
+  it("does nothing when the form has no key field", () => {
+    expect(() => fillKey(formOf(null))).not.toThrow();
   });
 });

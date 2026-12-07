@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { AuthUnavailable } from "@/components/auth-unavailable";
 import { RequestForm } from "@/components/request-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,7 +32,6 @@ export default async function NewOpsRequestPage() {
         <CardContent>
           <RequestForm
             action={createRequest}
-            initialKey={randomUUID()}
             sites={sites}
             clients={clients.map(({ id, name }) => ({ id, name }))}
           />
