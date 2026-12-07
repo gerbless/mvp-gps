@@ -72,7 +72,7 @@ old_database
 echo "insert into trip_exceptions (trip_id, reason, authorized_by) values ('$(id d2)', 'Legacy', '$(id 01)');" | sql \
   || fail "could not create the legacy exception"
 output="$(upgrade || true)"
-echo "$output" | grep -q "trip_exceptions has rows" || fail "an exception without a rule did not stop the migration"
+grep -q "trip_exceptions has rows" <<<"$output" || fail "an exception without a rule did not stop the migration"
 [ "$(echo "select to_regproc('guard_trip_creation') is null and to_regproc('departure_evidence_complete') is null and to_regprocedure('trip_has_exception(uuid)') is not null;" | sql)" = "t" ] \
   || fail "the refused migration left objects behind"
 [ "$(echo "select count(*) from information_schema.columns where table_name = 'trips' and column_name = 'creation_key';" | sql)" = "0" ] \
