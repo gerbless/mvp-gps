@@ -151,6 +151,14 @@ bash supabase/tests/trip_transitions_concurrency_test.sh
 bash supabase/tests/trip_transitions_upgrade_test.sh
 ```
 
+La asignación de conductor y vehículo (MVP-39) termina en `ALL ASSIGN TRIP CHECKS PASSED`, `ALL ASSIGN TRIP CONCURRENCY CHECKS PASSED` y `ALL ASSIGN TRIP UPGRADE CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/assign_trip_test.sql
+bash supabase/tests/assign_trip_concurrency_test.sh
+bash supabase/tests/assign_trip_upgrade_test.sh
+```
+
 El RUT del cliente (MVP-30) termina en `ALL CLIENT RUT CHECKS PASSED` y `ALL CLIENT RUT UPGRADE CHECKS PASSED`. La de actualización reinicia la base local:
 
 ```bash

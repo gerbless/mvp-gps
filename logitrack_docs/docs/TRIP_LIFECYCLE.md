@@ -64,11 +64,23 @@ La API es la función SQL `transition_trip(viaje, estado_destino, motivo)`; no h
 - **Quién**: Operaciones (`pendiente → asignado`, cancelar, `no_entregado`, cerrar) y el conductor del viaje (aceptar, rechazar, y las marcas de origen, tránsito, destino y entrega). El cliente no mueve viajes. Quien no corresponde recibe `42501`, también si actualiza la tabla directamente: la guarda mira la sesión, no la función por la que entró.
 - **Motivo**: obligatorio al cancelar y al rechazar (`LT603`); se guarda recortado en `trip_events.reason` y es nulo en los demás eventos.
 - **No entregado**: exige una incidencia del viaje (`LT604`).
-- **Asignación**: asignar y rechazar una asignación (`asignado ↔ pendiente`) pasan por la asignación (MVP-39), no por esta función (`LT602`).
+- **Asignación**: asignar (`pendiente → asignado`) pasa por `assign_trip`, y rechazar una asignación (`asignado → pendiente`) por la app del conductor; ninguna por esta función (`LT602`).
 - **Reintentos**: pedir el estado que el viaje ya tiene devuelve ese estado sin duplicar el evento ni exigir rol ni motivo. El viaje se bloquea durante la llamada, así que dos llamadas a la vez se ordenan.
 - **Sin sesión**: el dueño de la base y el rol de servicio no pasan por la guarda del responsable; solo rige el mapa.
 
 Errores: `42501` sin permiso, `LT601` viaje inexistente, `LT602` pertenece a la asignación, `LT603` falta el motivo, `LT604` falta la incidencia.
+
+### Asignar conductor y vehículo (MVP-39)
+
+La API es la función SQL `assign_trip(viaje, conductor, vehículo)`; solo la ejecuta Operaciones (`42501` para los demás). Devuelve `asignado`.
+
+- **Estados**: un viaje `pendiente` pasa a `asignado`; uno `asignado` puede cambiar el par hasta que el conductor acepta, sin cambiar de estado ni dejar otro evento, y la asignación anterior queda cerrada en `trip_assignments`. Desde `aceptado` o en cualquier otro estado, `LT702`.
+- **Recursos activos**: el conductor debe ser un perfil activo de rol `conductor` (`LT703`) y el vehículo debe estar activo (`LT704`). Lo exige la guarda `trips_resources_guard`, así que vale también para un `UPDATE` directo y para el dueño de la base. Solo actúa cuando el par cambia o el viaje entra en `asignado`: un viaje cuyo recurso se desactivó después sigue su curso mientras su par no cambie.
+- **Reintentos**: asignar el par que el viaje ya tiene devuelve `asignado` sin escribir. El viaje se bloquea durante la llamada, así que dos asignaciones a la vez se ordenan.
+- **Disponibles** (lo que ofrece `/ops/trips`): activos y sin otro viaje activo (`aceptado` a `en_destino`). Es un filtro de la pantalla: la base permite programar varios viajes a un conductor y al aceptar rige la unicidad de viaje activo.
+- **El conductor lo ve** por la política `trips_conductor_select` en cuanto el viaje queda a su nombre.
+
+Errores: `42501` sin permiso, `LT701` viaje inexistente, `LT702` estado no asignable, `LT703` conductor no válido, `LT704` vehículo no válido.
 
 ### Conductor y vehículo (MVP-24)
 

@@ -12,6 +12,8 @@ export type ListedTrip = {
   code: string;
   status: string;
   created_at: string;
+  driver_id: string | null;
+  vehicle: { plate: string } | null;
   request: {
     id: string;
     pickup_at: string;
@@ -24,7 +26,7 @@ export type ListedTrip = {
 };
 
 const LIST_COLUMNS =
-  "id, code, status, created_at, " +
+  "id, code, status, created_at, driver_id, vehicle:vehicles(plate), " +
   "request:transport_requests(id, pickup_at, origin_address, destination_address, " +
   "client:clients(name), origin:sites!origin_site_id(name, address), " +
   "destination:sites!destination_site_id(name, address))";
