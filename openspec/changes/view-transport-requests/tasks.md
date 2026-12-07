@@ -17,4 +17,4 @@
 ## 4. Cierre
 
 - [x] 4.1 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; mutación sobre estados, fechas, lecturas y pantallas
-- [ ] 4.2 Evaluación de riesgo nativa (solo lectura, sin migración)
+- [x] 4.2 Revisión nativa de cuatro lentes menos una (riesgo, resiliencia, fiabilidad): aprobada, dos hallazgos informativos
