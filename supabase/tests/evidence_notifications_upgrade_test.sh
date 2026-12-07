@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Applies the MVP-26 migration over data created before it (MVP-26). It resets the local
-# database several times and leaves it freshly reset. Local database only.
+# Applies the MVP-26 migration over data created before it (MVP-26). It works on its own clone of
+# the database as it was before the migration (MVP-73) and leaves the local database untouched.
+# Local database only.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
-cli="node_modules/.bin/supabase"
 before="20261206020000"
 
+source supabase/tests/lib/clone.sh
+clone_init "evidence_notifications" "$before"
+
 sql() {
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA
+  clone_sql
 }
 
 fail() {
@@ -22,7 +24,7 @@ id() {
 }
 
 old_database() {
-  "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+  clone_fresh
   sql <<SQL
 insert into auth.users (id) values ('$(id 01)');
 insert into clients (id, name, rut) values ('$(id c1)', 'Upgrade Org', '70000005-2');
@@ -34,7 +36,7 @@ SQL
 }
 
 upgrade() {
-  "$cli" migration up --local 2>&1
+  clone_migrate
 }
 
 # refused <statement> <expected message>: the old database holds data the migration must stop on.
@@ -91,5 +93,4 @@ refused "insert into notifications (id, trip_id, channel, event, recipient, dedu
 refused "insert into notifications (id, trip_id, channel, event, recipient, dedupe_key) values ('$(id f3)', '$(id d1)', 'email', 'salida', 'ops@example.com', 'k3'); insert into notification_attempts (notification_id, status) values ('$(id f3)', 'fallido');" \
   "invalid delivery attempts exist"
 
-"$cli" db reset > /dev/null 2>&1 || fail "final reset"
 echo "ALL EVIDENCE AND NOTIFICATION UPGRADE CHECKS PASSED"

@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Applies the MVP-29 migration over data created before it (MVP-29). It resets the local
-# database several times and leaves it freshly reset. Local database only.
+# Applies the MVP-29 migration over data created before it (MVP-29). It works on its own clone of
+# the database as it was before the migration (MVP-73) and leaves the local database untouched.
+# Local database only.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
-cli="node_modules/.bin/supabase"
 before="20261206050000"
 
+source supabase/tests/lib/clone.sh
+clone_init "trip_rules" "$before"
+
 sql() {
-  docker exec -i "$container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qtA
+  clone_sql
 }
 
 fail() {
@@ -23,7 +25,7 @@ id() {
 
 # Trips: d1 delivered, d2 in transit, d3 pending.
 old_database() {
-  "$cli" db reset --version "$before" > /dev/null 2>&1 || fail "reset to $before"
+  clone_fresh
   sql <<SQL
 insert into auth.users (id) values ('$(id 01)'), ('$(id 02)'), ('$(id 03)');
 insert into clients (id, name, rut) values ('$(id c1)', 'Upgrade Org', '70000016-8');
@@ -43,7 +45,7 @@ SQL
 }
 
 upgrade() {
-  "$cli" migration up --local 2>&1
+  clone_migrate
 }
 
 # Clean legacy rows survive the upgrade and then follow the new rules.
@@ -76,5 +78,4 @@ echo "$output" | grep -q "trip_exceptions has rows" || fail "an exception withou
 [ "$(echo "select count(*) from information_schema.columns where table_name = 'trips' and column_name = 'creation_key';" | sql)" = "0" ] \
   || fail "the refused migration added the creation key"
 
-"$cli" db reset > /dev/null 2>&1 || fail "final reset"
 echo "ALL TRIP RULES UPGRADE CHECKS PASSED"
