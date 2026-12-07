@@ -159,6 +159,12 @@ bash supabase/tests/assign_trip_concurrency_test.sh
 bash supabase/tests/assign_trip_upgrade_test.sh
 ```
 
+La lectura del detalle del viaje (MVP-40: eventos, evidencia y archivos por rol) termina en `ALL TRIP DETAIL ACCESS CHECKS PASSED`:
+
+```bash
+docker exec -i supabase_db_mvp-gps psql -U postgres -d postgres < supabase/tests/trip_detail_access_test.sql
+```
+
 El RUT del cliente (MVP-30) termina en `ALL CLIENT RUT CHECKS PASSED` y `ALL CLIENT RUT UPGRADE CHECKS PASSED`. La de actualización reinicia la base local:
 
 ```bash
