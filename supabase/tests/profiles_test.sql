@@ -21,7 +21,7 @@ insert into profiles (id, full_name, role, client_id, active) values
   ('00000000-0000-0000-0000-00000000000c', 'Former client', 'cliente', '00000000-0000-0000-0000-0000000000c1', false),
   ('00000000-0000-0000-0000-00000000000d', 'Former ops', 'operaciones', null, false),
   ('00000000-0000-0000-0000-0000000000a1', 'Driver', 'conductor', null, true),
-  ('00000000-0000-0000-0000-0000000000a2', 'Former driver', 'conductor', null, false);
+  ('00000000-0000-0000-0000-0000000000a2', 'Former driver', 'conductor', null, true);
 
 insert into drivers (id) values
   ('00000000-0000-0000-0000-0000000000a1'),
@@ -37,6 +37,8 @@ insert into trips (id, request_id, client_id, driver_id) values
    '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b1',
    '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a2');
+-- The driver is deactivated after the trip was made: assigning an inactive one is refused.
+update profiles set active = false where id = '00000000-0000-0000-0000-0000000000a2';
 insert into storage.objects (bucket_id, name) values
   ('evidence', '00000000-0000-0000-0000-0000000000d1/salida/a.jpg'),
   ('evidence', '00000000-0000-0000-0000-0000000000d2/salida/b.jpg');

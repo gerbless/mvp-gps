@@ -15,7 +15,7 @@ insert into profiles (id, full_name, role, client_id, active) values
   ('00000000-0000-0000-0000-00000000000a', 'Ops', 'operaciones', null, true),
   ('00000000-0000-0000-0000-00000000000b', 'Client', 'cliente', '00000000-0000-0000-0000-0000000000c1', true),
   ('00000000-0000-0000-0000-0000000000a1', 'Driver', 'conductor', null, true),
-  ('00000000-0000-0000-0000-0000000000a2', 'Former driver', 'conductor', null, false);
+  ('00000000-0000-0000-0000-0000000000a2', 'Former driver', 'conductor', null, true);
 insert into drivers (id) values
   ('00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-0000000000a2');
@@ -32,6 +32,8 @@ insert into trips (id, request_id, client_id, driver_id, vehicle_id, status) val
   ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b1',
    '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a2',
    '00000000-0000-0000-0000-0000000000f2', 'en_origen');
+-- The driver is deactivated after the trip was assigned: assigning an inactive one is refused.
+update profiles set active = false where id = '00000000-0000-0000-0000-0000000000a2';
 insert into trip_exceptions (trip_id, reason, authorized_by, rule)
 values ('00000000-0000-0000-0000-0000000000d1', 'Test', '00000000-0000-0000-0000-00000000000a', 'salida');
 
