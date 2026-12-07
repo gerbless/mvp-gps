@@ -14,3 +14,14 @@ Cuando la variable `CI` esté definida, `supabase/tests/run-all.sh` SHALL imprim
 #### Scenario: Todo en verde en CI
 - **WHEN** todas las pruebas pasan y `CI` está definida
 - **THEN** la salida no incluye ningún log de prueba
+
+### Requirement: Un directorio de pruebas alternativo para probar el ejecutor
+`supabase/tests/run-all.sh` SHALL ejecutar las pruebas del directorio que indique `RUN_ALL_TESTS_DIR`, y las de `supabase/tests` cuando no esté definida, para poder probar el ejecutor sin una base de datos.
+
+#### Scenario: Nombre del fallo y log
+- **WHEN** una prueba falla con `CI` definida
+- **THEN** el nombre bajo el que el resumen la lista es el mismo bajo el que se imprime su log, tanto para una prueba SQL como para un script y para la que termina con un número de errores esperados
+
+#### Scenario: Sin variable
+- **WHEN** `RUN_ALL_TESTS_DIR` no está definida
+- **THEN** el ejecutor usa `supabase/tests`

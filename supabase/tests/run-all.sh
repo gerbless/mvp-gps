@@ -10,7 +10,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 container="${SUPABASE_DB_CONTAINER:-supabase_db_mvp-gps}"
 cli="node_modules/.bin/supabase"
-tests="supabase/tests"
+# RUN_ALL_TESTS_DIR points the runner at another directory of tests: its own tests use it, with a fake docker.
+tests="${RUN_ALL_TESTS_DIR:-supabase/tests}"
 output="$(mktemp -d)"
 trap 'rm -rf "$output"' EXIT
 # shellcheck source=lib/report.sh

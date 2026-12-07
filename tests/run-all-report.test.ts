@@ -1,5 +1,13 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -113,5 +121,76 @@ describe("run-all.sh", () => {
 
   it("shows them only when something failed", () => {
     expect(runAll).toMatch(/if \[ \$\{#failures\[@\]\} -gt 0 \]; then\n(.*\n)*?\s*failure_logs/);
+  });
+});
+
+// The real run-all.sh on a directory of fake tests and a fake `docker`: no database is needed.
+describe("run-all.sh with failing tests", () => {
+  const files = {
+    "failing_test.sql": "-- FAILME\n",
+    "passing_test.sql": "-- fine\n",
+    "state_machine_test.sql": "-- fine\n",
+    "failing_concurrency_test.sh": 'echo "the concurrency log line"\nexit 1\n',
+    "clone_test.sh": 'echo "ALL FAKE PASSED"\n',
+  };
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "run-all-test-"));
+    mkdirSync(join(dir, "tests/lib"), { recursive: true });
+    mkdirSync(join(dir, "bin"));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, "tests", name), text);
+    for (const lib of ["clone.sh", "report.sh"]) {
+      copyFileSync(join(root, "supabase/tests/lib", lib), join(dir, "tests/lib", lib));
+    }
+    // The database container: a script with the FAILME marker fails with an error, any other passes.
+    writeFileSync(
+      join(dir, "bin/docker"),
+      '#!/bin/sh\nif grep -q FAILME; then echo "ERROR: the SQL log line"; exit 1; fi\necho "ALL FAKE PASSED"\n',
+    );
+    chmodSync(join(dir, "bin/docker"), 0o755);
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function run(ci: string | null) {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    env.RUN_ALL_TESTS_DIR = join(dir, "tests");
+    env.PATH = `${join(dir, "bin")}:${process.env.PATH}`;
+    delete env.CI;
+    if (ci !== null) env.CI = ci;
+    const result = spawnSync("bash", [join(root, "supabase/tests/run-all.sh"), "--no-reset"], {
+      env,
+      encoding: "utf8",
+    });
+    return { status: result.status, out: result.stdout + result.stderr };
+  }
+
+  it("shows the log of every failed test in CI, under the name the summary uses", () => {
+    const { status, out } = run("true");
+
+    expect(status).not.toBe(0);
+    expect(out).toContain("===== failing_test.sql =====\nERROR: the SQL log line");
+    expect(out).toContain("===== failing_concurrency_test.sh =====\nthe concurrency log line");
+    expect(out).toMatch(/FAILED:\n(.*\n)*? {2}failing_test\.sql: /);
+    expect(out).toMatch(/FAILED:\n(.*\n)*? {2}failing_concurrency_test\.sh: /);
+    // The test that must end with a number of errors, not a closing line, fails by that rule.
+    expect(out).toContain("===== state_machine_test.sql =====");
+    expect(out).toMatch(/FAILED:\n(.*\n)*? {2}state_machine_test\.sql: 0 errors, 5 expected/);
+    expect(out.indexOf("===== failing_test.sql")).toBeLessThan(out.indexOf("FAILED:"));
+  });
+
+  it("does not show the log of a test that passed", () => {
+    expect(run("true").out).not.toContain("===== passing_test.sql");
+  });
+
+  it("shows no log outside CI, and still fails", () => {
+    const { status, out } = run(null);
+
+    expect(status).not.toBe(0);
+    expect(out).not.toContain("=====");
+    expect(out).toMatch(/FAILED:\n(.*\n)*? {2}failing_test\.sql: /);
   });
 });
