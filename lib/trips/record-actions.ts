@@ -7,11 +7,13 @@ import { readUser } from "../auth/user";
 import { createClient } from "../supabase/server";
 import { EXCEPTION_RULES } from "./records";
 
-// `attempt` changes on every answer so a form can be rebuilt.
+// `attempt` changes on every answer so a form can be rebuilt. A refusal brings back what was sent
+// in `values`, so the person does not write it again.
 export type RecordState = {
   attempt: number;
   error?: string;
   done?: string;
+  values?: Record<string, string>;
 };
 
 const SERVICE_FAILURE = "No pudimos conectar con el servicio. Intenta de nuevo en unos minutos.";
@@ -46,11 +48,15 @@ function field(data: FormData, name: string) {
 // already registered; one that is not an id is not sent. The database decides who may and with what.
 export async function registerIncident(state: RecordState, data: FormData): Promise<RecordState> {
   const attempt = state.attempt + 1;
-  const refuse = (error: string): RecordState => ({ attempt, error });
-
   const tripId = field(data, "tripId");
   const type = field(data, "type");
   const description = field(data, "description");
+  const refuse = (error: string): RecordState => ({
+    attempt,
+    error,
+    values: { type, description },
+  });
+
   const clientKey = field(data, "clientKey");
   if (!UUID.test(tripId)) {
     return refuse(NOT_FOUND);
@@ -96,11 +102,11 @@ export async function registerIncident(state: RecordState, data: FormData): Prom
 // decides who may, and answers the one that already exists when the rule was authorized before.
 export async function authorizeException(state: RecordState, data: FormData): Promise<RecordState> {
   const attempt = state.attempt + 1;
-  const refuse = (error: string): RecordState => ({ attempt, error });
-
   const tripId = field(data, "tripId");
   const rule = field(data, "rule");
   const reason = field(data, "reason");
+  const refuse = (error: string): RecordState => ({ attempt, error, values: { rule, reason } });
+
   if (!UUID.test(tripId)) {
     return refuse(NOT_FOUND);
   }

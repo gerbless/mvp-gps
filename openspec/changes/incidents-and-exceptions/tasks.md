@@ -21,7 +21,7 @@
 - [x] 4.1 Ajustar las pruebas SQL existentes que insertan incidencias o excepciones directamente; `run-all.sh` completo en verde
 - [x] 4.2 `TRIP_LIFECYCLE.md`, `AUTH_AND_ROLES.md` y comandos de prueba en `ENVIRONMENT.md`
 - [x] 4.3 `lint`, `format:check`, `typecheck`, `test` y `build` en verde; barrido de mutaciones
-- [ ] 4.4 Evaluación de riesgo nativa (ítems 2 y 3) y revisión si corresponde
+- [x] 4.4 Evaluación de riesgo nativa (ítems 2 y 3) y revisión: aprobada, hallazgos informativos R3-001/R4-001 corregidos
 
 ## 5. Entrega
 

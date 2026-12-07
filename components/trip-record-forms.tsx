@@ -57,7 +57,7 @@ export function IncidentForm({
           id={typeId}
           name="type"
           className={SELECT_CLASS}
-          defaultValue=""
+          defaultValue={state.values?.type ?? ""}
           required
         >
           <option value="" disabled>
@@ -79,6 +79,7 @@ export function IncidentForm({
           rows={3}
           maxLength={MAX_TEXT}
           className={TEXT_AREA}
+          defaultValue={state.values?.description}
           required
         />
       </div>
@@ -115,7 +116,7 @@ export function ExceptionForm({
           id={ruleId}
           name="rule"
           className={SELECT_CLASS}
-          defaultValue=""
+          defaultValue={state.values?.rule ?? ""}
           required
         >
           <option value="" disabled>
@@ -137,6 +138,7 @@ export function ExceptionForm({
           rows={3}
           maxLength={MAX_TEXT}
           className={TEXT_AREA}
+          defaultValue={state.values?.reason}
           required
         />
       </div>

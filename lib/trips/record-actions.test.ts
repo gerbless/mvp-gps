@@ -92,7 +92,7 @@ describe("registerIncident", () => {
   ])("does not ask the database with %s", async (_name, fields, error) => {
     signedIn();
 
-    expect(await register(fields)).toEqual({ attempt: 4, error });
+    expect(await register(fields)).toMatchObject({ attempt: 4, error });
     expect(rpc).not.toHaveBeenCalled();
     expect(getUser).not.toHaveBeenCalled();
   });
@@ -106,7 +106,7 @@ describe("registerIncident", () => {
     signedIn();
     refused(code);
 
-    expect(await register()).toEqual({ attempt: 4, error });
+    expect(await register()).toMatchObject({ attempt: 4, error });
   });
 
   it("refreshes the page when the trip turned out to be closed", async () => {
@@ -124,7 +124,7 @@ describe("registerIncident", () => {
 
     const state = await register();
 
-    expect(state).toEqual({ attempt: 4, error: SERVICE });
+    expect(state).toMatchObject({ attempt: 4, error: SERVICE });
     expect(JSON.stringify(state)).not.toContain("secret");
     expect(logAuthFailure).toHaveBeenCalledWith("register-incident", {
       name: "XX000",
@@ -137,7 +137,28 @@ describe("registerIncident", () => {
     signedIn();
     refused("PGRST301", 401);
 
-    expect(await register()).toEqual({ attempt: 4, error: SESSION });
+    expect(await register()).toMatchObject({ attempt: 4, error: SESSION });
+  });
+
+  it("brings back what was written when it is refused, so it is not written again", async () => {
+    signedIn();
+    refused("XX000", 500);
+
+    expect((await register()).values).toEqual({
+      type: "Retraso",
+      description: "  Taco en la ruta ",
+    });
+    expect((await register({ ...FIELDS, description: "" })).values).toEqual({
+      type: "Retraso",
+      description: "",
+    });
+  });
+
+  it("brings back nothing when it was registered", async () => {
+    signedIn();
+    accepted();
+
+    expect((await register()).values).toBeUndefined();
   });
 
   it("sends the person to sign in when there is no session", async () => {
@@ -150,7 +171,7 @@ describe("registerIncident", () => {
   it("says the service failed when the session could not be read", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: { status: 503 } });
 
-    expect(await register()).toEqual({ attempt: 4, error: SERVICE });
+    expect(await register()).toMatchObject({ attempt: 4, error: SERVICE });
     expect(rpc).not.toHaveBeenCalled();
   });
 });
@@ -185,7 +206,7 @@ describe("authorizeException", () => {
   ])("does not ask the database with %s", async (_name, fields, error) => {
     signedIn();
 
-    expect(await authorize(fields)).toEqual({ attempt: 4, error });
+    expect(await authorize(fields)).toMatchObject({ attempt: 4, error });
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -199,7 +220,7 @@ describe("authorizeException", () => {
     signedIn();
     refused(code);
 
-    expect(await authorize()).toEqual({ attempt: 4, error });
+    expect(await authorize()).toMatchObject({ attempt: 4, error });
   });
 
   it("does not show what the database said when it is not a refusal it knows", async () => {
@@ -208,12 +229,28 @@ describe("authorizeException", () => {
 
     const state = await authorize();
 
-    expect(state).toEqual({ attempt: 4, error: SERVICE });
+    expect(state).toMatchObject({ attempt: 4, error: SERVICE });
     expect(JSON.stringify(state)).not.toContain("secret");
     expect(logAuthFailure).toHaveBeenCalledWith("authorize-exception", {
       name: "XX000",
       status: 500,
     });
+  });
+
+  it("brings back what was written when it is refused, and nothing when it was authorized", async () => {
+    signedIn();
+    refused("XX000", 500);
+    expect((await authorize()).values).toEqual({
+      rule: "entrega",
+      reason: " Sin firma disponible ",
+    });
+    expect((await authorize({ ...FIELDS, reason: "" })).values).toEqual({
+      rule: "entrega",
+      reason: "",
+    });
+
+    accepted();
+    expect((await authorize()).values).toBeUndefined();
   });
 
   it("sends the person to sign in when there is no session", async () => {
