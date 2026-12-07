@@ -75,7 +75,7 @@ El listado SHALL poder filtrarse por estado con `?estado=`, y un valor que no se
 - **THEN** la pantalla dice que no hay solicitudes con ese estado
 
 ### Requirement: Detalle de solo lectura
-El detalle SHALL mostrar el estado, el motivo de rechazo cuando lo hay, la decisión cuando la hay (la fecha a todos y quién decidió solo a Operaciones), el cliente (solo a Operaciones), el origen y el destino, la fecha de retiro, la carga, la fecha de creación y los contactos agrupados por rol; y SHALL ofrecer a Operaciones aprobar o rechazar mientras la solicitud esté `enviada`.
+El detalle SHALL mostrar el estado, el motivo de rechazo cuando lo hay, la decisión cuando la hay (la fecha a todos y quién decidió solo a Operaciones), el viaje cuando lo hay, el cliente (solo a Operaciones), el origen y el destino, la fecha de retiro, la carga, la fecha de creación y los contactos agrupados por rol; y SHALL ofrecer a Operaciones aprobar o rechazar mientras la solicitud esté `enviada`.
 
 #### Scenario: Solicitud rechazada
 - **WHEN** la solicitud está rechazada
@@ -96,6 +96,14 @@ El detalle SHALL mostrar el estado, el motivo de rechazo cuando lo hay, la decis
 #### Scenario: Solicitud decidida antes del registro
 - **WHEN** la solicitud no tiene fecha de decisión
 - **THEN** el detalle no muestra la línea de decisión
+
+#### Scenario: Viaje de la solicitud
+- **WHEN** la solicitud aprobada tiene el viaje `V-0001` pendiente
+- **THEN** el detalle muestra «V-0001 · Pendiente» en la línea «Viaje», a Operaciones y al Cliente dueño
+
+#### Scenario: Sin viaje
+- **WHEN** la solicitud no tiene viaje
+- **THEN** el detalle no muestra la línea «Viaje»
 
 #### Scenario: Controles de decisión
 - **WHEN** Operaciones abre una solicitud `enviada`
