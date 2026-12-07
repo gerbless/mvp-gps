@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { AuthUnavailable } from "@/components/auth-unavailable";
 import { RequestDetail } from "@/components/request-detail";
 import { requireRole } from "@/lib/auth/guard";
+import { approveRequest, rejectRequest } from "@/lib/requests/decide";
 import { findRequest } from "@/lib/requests/read";
 
 export default async function OpsRequestPage({ params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +22,12 @@ export default async function OpsRequestPage({ params }: { params: Promise<{ id:
 
   return (
     <main className="flex flex-1 justify-center p-6">
-      <RequestDetail request={request} base="/ops/requests" showClient={true} />
+      <RequestDetail
+        request={request}
+        base="/ops/requests"
+        showClient={true}
+        decide={{ approve: approveRequest, reject: rejectRequest }}
+      />
     </main>
   );
 }

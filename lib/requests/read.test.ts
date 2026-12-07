@@ -80,7 +80,7 @@ const LIST_COLUMNS =
   "destination:sites!destination_site_id(name, address)";
 const DETAIL_COLUMNS =
   "id, status, pickup_at, cargo_description, origin_address, destination_address, created_at, " +
-  "reject_reason, client:clients(name), origin:sites!origin_site_id(name, address), " +
+  "reject_reason, decided_at, decider:profiles!decided_by(full_name), client:clients(name), origin:sites!origin_site_id(name, address), " +
   "destination:sites!destination_site_id(name, address), request_contacts(role, name, phone)";
 
 describe("listRequests", () => {
