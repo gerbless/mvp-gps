@@ -110,7 +110,7 @@ El rol y el `client_id` viven en `profiles`. Una persona puede, en teoría, tene
 - No se crea ningún perfil automáticamente. Una cuenta sin perfil no tiene permisos y la portada se lo avisa. El alta desde la aplicación crea cuenta y perfil juntos (MVP-20); las cuentas creadas desde el panel quedan sin perfil (ver «Cuentas sin perfil»).
 - La aplicación lee el perfil con `readProfile` (`lib/auth/profile.ts`) y la sesión de la persona.
 
-- `trip_has_exception()` solo responde a `operaciones` y al servidor; `anon` no puede ejecutarla. `app_is_trip_driver()` exige un conductor activo. Las transiciones de un conductor deben ejecutarse en una Edge Function como `service_role`: con su propia sesión, las excepciones autorizadas no cuentan.
+- `trip_has_exception()` solo responde a `operaciones` y al servidor; `anon` no puede ejecutarla. `app_is_trip_driver()` exige un conductor activo. Las transiciones de un conductor van por `transition_trip()` con su propia sesión: la validación del salto consulta las excepciones como dueño de la base (`trip_exception_on_file`, que nadie llama desde la API), así que una excepción autorizada libera al conductor sin que él pueda saber si existe. Quién mueve cada transición lo decide la guarda `guard_trip_transition_actor` según el rol de la sesión (ver `TRIP_LIFECYCLE.md`).
 - Las funciones `security definer` fijan `search_path = public, pg_temp`, y los roles `anon` y `authenticated` no tienen `TRUNCATE` sobre las tablas.
 
 Antes de aplicar estas migraciones a un proyecto con datos, esta consulta no debe devolver filas:
@@ -244,7 +244,7 @@ Toda tabla nueva evalúa su RLS, sus permisos y sus políticas antes de mergears
 7. **Prueba.** Agregar los casos de la tabla a `rls_isolation_test.sql`: lo que ve y lo que no ve cada rol, el intento con un identificador ajeno y las escrituras que debe rechazar. Una tabla sin política es válida (nadie la lee salvo el servidor) si es la decisión, y se anota en el PR.
 
 Notas:
-- Las escrituras que cambian estado del viaje pasan por **Edge Functions** con `service_role` (que omite RLS), pero la función revalida la autorización explícitamente antes de escribir.
+- Las escrituras que cambian estado del viaje pasan por `transition_trip()` (función `security definer` que respeta la guarda del responsable con la sesión de la persona) o por Edge Functions con `service_role` (que omite RLS), que revalidan la autorización explícitamente antes de escribir.
 - El enlace público de evidencia **no** usa sesión: se resuelve con `resolve_evidence_link(hash)` (`security definer`, solo `service_role`), que valida vigencia y revocación, registra el acceso y devuelve solo el código del viaje y su evidencia (sin datos personales del conductor ni ubicación). Ver `NOTIFICATIONS.md`.
 
 ## Criterios de aceptación clave (de Jira)

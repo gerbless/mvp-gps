@@ -285,6 +285,7 @@ select pg_temp.refused($$insert into driver_vehicle_assignments (driver_id, vehi
 
 \echo 'a removed vehicle is no longer visible to the driver'
 reset role;
+select set_config('request.jwt.claims', '', true);
 update trips set status = 'cancelado' where id = '00000000-0000-0000-0000-0000000025d2';
 update driver_vehicle_assignments set unassigned_at = now()
   where driver_id = '00000000-0000-0000-0000-000000002503' and vehicle_id = '00000000-0000-0000-0000-0000000025a2' and unassigned_at is null;

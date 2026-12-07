@@ -55,7 +55,20 @@ stateDiagram-v2
 | (antes de salida) → cancelado | Operaciones | Motivo obligatorio |
 | en_transito/en_destino → no_entregado | Operaciones | Requiere incidencia registrada |
 
-La máquina se implementa como una **Edge Function** que valida la transición y, en conjunto con **triggers**, impide saltos inválidos. Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen y hora. La inserta la base por trigger, así que las Edge Functions no la repiten.
+La máquina vive en la base. El mapa de transiciones está en **un solo lugar**, `trip_transition_rule(desde, hacia)`, que dice quién hace cada una y si exige motivo; lo leen la validación del salto (`validate_trip_transition`) y la guarda del responsable (`guard_trip_transition_actor`). Cada transición inserta una fila en `trip_events` (append-only) con estado anterior, nuevo, actor, origen, hora y motivo. La inserta la base por trigger, así que nadie más la repite.
+
+### Mover un viaje (MVP-38)
+
+La API es la función SQL `transition_trip(viaje, estado_destino, motivo)`; no hay Edge Function porque la regla no tiene efectos fuera de la base. Devuelve el estado final.
+
+- **Quién**: Operaciones (`pendiente → asignado`, cancelar, `no_entregado`, cerrar) y el conductor del viaje (aceptar, rechazar, y las marcas de origen, tránsito, destino y entrega). El cliente no mueve viajes. Quien no corresponde recibe `42501`, también si actualiza la tabla directamente: la guarda mira la sesión, no la función por la que entró.
+- **Motivo**: obligatorio al cancelar y al rechazar (`LT603`); se guarda recortado en `trip_events.reason` y es nulo en los demás eventos.
+- **No entregado**: exige una incidencia del viaje (`LT604`).
+- **Asignación**: asignar y rechazar una asignación (`asignado ↔ pendiente`) pasan por la asignación (MVP-39), no por esta función (`LT602`).
+- **Reintentos**: pedir el estado que el viaje ya tiene devuelve ese estado sin duplicar el evento ni exigir rol ni motivo. El viaje se bloquea durante la llamada, así que dos llamadas a la vez se ordenan.
+- **Sin sesión**: el dueño de la base y el rol de servicio no pasan por la guarda del responsable; solo rige el mapa.
+
+Errores: `42501` sin permiso, `LT601` viaje inexistente, `LT602` pertenece a la asignación, `LT603` falta el motivo, `LT604` falta la incidencia.
 
 ### Conductor y vehículo (MVP-24)
 
@@ -69,7 +82,7 @@ La base garantiza, aunque dos acciones lleguen a la vez:
 
 ### Historial del viaje (MVP-25)
 
-- Crear un viaje y cada cambio de estado dejan un evento: `origen = 'system'` y el actor es `auth.uid()`. Si la transición la hace el rol de servicio, el actor queda nulo; las Edge Functions de E6 deberán pasarlo.
+- Crear un viaje y cada cambio de estado dejan un evento: `origen = 'system'` y el actor es `auth.uid()`. Si la transición la hace el rol de servicio, el actor queda nulo. Un evento puede traer el motivo de la transición (`reason`).
 - Una transición rechazada no deja evento.
 - `trip_assignments` guarda quién tuvo asignado el viaje y cuándo: se reasigna antes de aceptar sin perder la historia. Desde `aceptado` no cambia.
 
@@ -103,6 +116,6 @@ Operaciones revisa la evidencia de un viaje `entregado` y lo pasa a `cerrado`. P
 
 ## Notas para agentes
 
-- Centralizar la definición de transiciones válidas en un único lugar (p. ej. un mapa `from → [to...]`) reutilizado por la Edge Function y los tests.
+- Las transiciones válidas viven solo en `trip_transition_rule`; para cambiar el mapa se cambia ahí, y la prueba `trip_transitions_test.sql` lo compara con la tabla de arriba.
 - El `code` del viaje (p. ej. `V-0231`) se genera al crear el viaje; definir una secuencia o patrón estable.
 - Los avisos se disparan desde las transiciones correspondientes (ver `NOTIFICATIONS.md`), nunca desde el cliente.
