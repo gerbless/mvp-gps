@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({
 const previous: VehicleState = { attempt: 3 };
 const SERVICE = "No pudimos conectar con el servicio. Intenta de nuevo en unos minutos.";
 const PLATE_MESSAGE =
-  "Ingresa la patente (con al menos una letra o un número, máximo 20 caracteres).";
+  "Ingresa una patente de 5 a 8 letras o números, por ejemplo AB-1234 o ABCD12.";
 const KIND_MESSAGE = "Elige el tipo de vehículo.";
 const VEHICLE_ID = "00000000-0000-0000-0000-0000000000f1";
 
@@ -63,7 +63,7 @@ describe("createVehicle", () => {
       attempt: 4,
       done: "Vehículo creado.",
     });
-    expect(written()).toEqual([["vehicles", "insert", { plate: "ab-1234", kind: "camion" }]]);
+    expect(written()).toEqual([["vehicles", "insert", { plate: "AB-1234", kind: "camion" }]]);
     expect(revalidatePath).toHaveBeenCalledWith("/ops/vehicles");
   });
 
@@ -71,7 +71,9 @@ describe("createVehicle", () => {
     ["no plate", { plate: "", kind: "camion" }, PLATE_MESSAGE],
     ["a blank plate", { plate: "   ", kind: "camion" }, PLATE_MESSAGE],
     ["a plate with no letter or digit", { plate: " - . ", kind: "camion" }, PLATE_MESSAGE],
-    ["a plate over 20 characters", { plate: "A".repeat(21), kind: "camion" }, PLATE_MESSAGE],
+    ["a plate of 4 characters", { plate: "AB-12", kind: "camion" }, PLATE_MESSAGE],
+    ["a plate of 9 characters", { plate: "ABCD-12345", kind: "camion" }, PLATE_MESSAGE],
+    ["a plate with a symbol", { plate: "AB#1234", kind: "camion" }, PLATE_MESSAGE],
     ["no kind", { plate: "AB1234", kind: "" }, KIND_MESSAGE],
     ["an unknown kind", { plate: "AB1234", kind: "moto" }, KIND_MESSAGE],
   ])(
@@ -97,15 +99,17 @@ describe("createVehicle", () => {
     });
   });
 
-  it("accepts a plate of exactly 20 characters", async () => {
+  it.each([
+    ["AB-12 3", "AB-12 3"],
+    ["abcd1234", "ABCD1234"],
+  ])("accepts the plate %j at the edge of the length and saves %j", async (plate, saved) => {
     signedIn();
     result.mockReturnValue({ data: { id: VEHICLE_ID }, error: null, status: 201 });
-    const plate = "A".repeat(20);
 
     await expect(createVehicle(previous, form({ plate, kind: "camion" }))).resolves.toMatchObject({
       done: "Vehículo creado.",
     });
-    expect(written()).toEqual([["vehicles", "insert", { plate, kind: "camion" }]]);
+    expect(written()).toEqual([["vehicles", "insert", { plate: saved, kind: "camion" }]]);
   });
 
   it("explains a repeated plate", async () => {
@@ -194,7 +198,7 @@ describe("updateVehicle", () => {
       attempt: 4,
       done: "Datos guardados.",
     });
-    expect(written()).toEqual([["vehicles", "update", { plate: "cd-5678", kind: "tracto" }]]);
+    expect(written()).toEqual([["vehicles", "update", { plate: "CD-5678", kind: "tracto" }]]);
     expect(calls.list).toContainEqual(["vehicles", "eq", "id", VEHICLE_ID]);
     expect(revalidatePath).toHaveBeenCalledWith("/ops/vehicles", "layout");
   });
@@ -205,7 +209,7 @@ describe("updateVehicle", () => {
 
     await updateVehicle(previous, form({ ...typed, active: "false" }));
 
-    expect(written()).toEqual([["vehicles", "update", { plate: "cd-5678", kind: "tracto" }]]);
+    expect(written()).toEqual([["vehicles", "update", { plate: "CD-5678", kind: "tracto" }]]);
   });
 
   it("explains a plate of another vehicle", async () => {
@@ -232,6 +236,8 @@ describe("updateVehicle", () => {
 
   it.each([
     ["a blank plate", { ...typed, plate: " " }, PLATE_MESSAGE],
+    ["a plate that is too short", { ...typed, plate: "AB12" }, PLATE_MESSAGE],
+    ["a plate with a symbol", { ...typed, plate: "CD#5678" }, PLATE_MESSAGE],
     ["an unknown kind", { ...typed, kind: "moto" }, KIND_MESSAGE],
   ])("refuses %s without calling the database", async (_label, values, message) => {
     signedIn();

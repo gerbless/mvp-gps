@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PHONE_HINT, PHONE_PATTERN } from "@/lib/phone";
 import { updateProfile, type ProfileState, type ProfileValues } from "@/lib/users/profile";
 
 const initialState: ProfileState = { attempt: 0 };
@@ -41,6 +42,8 @@ export function ProfileForm({
           defaultValue={shown.phone}
           autoComplete="tel"
           placeholder="+56912345678"
+          pattern={PHONE_PATTERN}
+          title={PHONE_HINT}
           required={phoneRequired}
         />
       </div>

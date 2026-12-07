@@ -39,10 +39,34 @@ describe("updateProfile", () => {
 
     expect(rpc).toHaveBeenCalledWith("update_own_profile", {
       p_full_name: "Ana Pérez",
-      p_phone: "+56 9 1234 5678",
+      p_phone: "+56912345678",
     });
     expect(state).toEqual({ attempt: 1, saved: true });
     expect(revalidatePath).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["9 1234 5678", "+56912345678"],
+    ["56912345678", "+56912345678"],
+    ["+56 (9) 1234-5678", "+56912345678"],
+    ["", ""],
+    ["llamar luego", "llamar luego"],
+  ])("sends the phone %j as %j", async (typed, sent) => {
+    signedIn();
+    rpc.mockResolvedValue({ error: null, status: 204 });
+
+    await save(form({ ...values, phone: typed }));
+
+    expect(rpc.mock.calls[0][1].p_phone).toBe(sent);
+  });
+
+  it("keeps the phone as it was typed when the database refuses it", async () => {
+    signedIn();
+    rpc.mockResolvedValue({ error: { code: "LT103" }, status: 400 });
+
+    const state = await save(form({ ...values, phone: "9 1234 567" }));
+
+    expect(state.values).toEqual({ ...values, phone: "9 1234 567" });
   });
 
   it.each([

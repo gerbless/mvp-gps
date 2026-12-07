@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ClientProfile from "../app/cliente/profile/page";
 import DriverProfile from "../app/conductor/profile/page";
 import OpsProfile from "../app/ops/profile/page";
+import { PHONE_HINT, PHONE_PATTERN } from "../lib/phone";
 
 const getUser = vi.hoisted(() => vi.fn());
 const tables = vi.hoisted(() => ({ session: vi.fn(), details: vi.fn(), assignments: vi.fn() }));
@@ -96,6 +97,19 @@ describe("profile view", () => {
 
     expect(shown).toContain("Sin teléfono registrado");
     expect(shown).not.toContain("Sin verificar");
+  });
+
+  it.each([
+    ["operaciones", OpsProfile],
+    ["cliente", ClientProfile],
+    ["conductor", DriverProfile],
+  ] as const)("tells a %s the format of the phone", async (role, page) => {
+    signedIn(role);
+
+    const html = await render(page);
+
+    expect(html).toContain(`pattern="${PHONE_PATTERN}"`);
+    expect(html).toContain(`title="${PHONE_HINT}"`);
   });
 
   it("shows a client their organization and nobody else a vehicle", async () => {

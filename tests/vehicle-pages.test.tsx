@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PLATE_HINT, PLATE_PATTERN } from "../lib/vehicles/plate";
 import VehiclePage from "../app/ops/vehicles/[id]/page";
 import VehiclesPage from "../app/ops/vehicles/page";
 
@@ -64,6 +65,18 @@ const detail = async (id = TRUCK.id) =>
 afterEach(() => {
   vi.resetAllMocks();
   vi.restoreAllMocks();
+});
+
+describe("plate field", () => {
+  it("tells the browser the format, in the form to create and in the form to edit", async () => {
+    signedIn();
+
+    for (const html of [await list(), await detail()]) {
+      expect(html).toContain(`pattern="${PLATE_PATTERN}"`);
+      expect(html).toContain(`title="${PLATE_HINT}"`);
+      expect(html).toContain("required");
+    }
+  });
 });
 
 describe("vehicles list", () => {
