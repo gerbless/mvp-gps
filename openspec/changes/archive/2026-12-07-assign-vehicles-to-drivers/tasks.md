@@ -19,4 +19,4 @@
 
 - [x] 4.1 Caso SQL en `vehicle_usage_test.sql`: Operaciones cierra una asignación bajo RLS y registra quién; un conductor no puede cerrarla
 - [x] 4.2 `lint`, `format:check`, `typecheck`, `test` (696) y `build` en verde; mutación sobre acciones, lecturas, perfil y ficha (42 mutaciones, sin sobrevivientes)
-- [ ] 4.3 Evaluación de riesgo y revisión nativa si corresponde
+- [x] 4.3 Evaluación de riesgo nativa (PR #48): riesgo medio, sin revisión debida
