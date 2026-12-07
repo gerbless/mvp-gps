@@ -66,6 +66,7 @@ const areas = [
       "/ops",
       "/ops/requests",
       "/ops/requests/new",
+      "/ops/trips",
       "/ops/users",
       "/ops/users/new",
       "/ops/clients",

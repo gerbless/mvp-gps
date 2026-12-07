@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { DecisionState } from "@/lib/requests/decide";
 import type { RequestContact, RequestDetail as Detail } from "@/lib/requests/read";
 import { formatSantiago } from "@/lib/time/format";
+import { tripStatusLabel } from "@/lib/trips/status";
 
 const GROUPS = [
   { role: "responsable_origen", title: "Responsable en origen" },
@@ -22,6 +23,14 @@ export function groupContacts(contacts: RequestContact[]) {
       .filter((contact) => contact.role === role)
       .sort((a, b) => a.name.localeCompare(b.name, "es")),
   })).filter((group) => group.people.length > 0);
+}
+
+// The trip the request gave birth to, as «V-0001 · Pendiente»; nothing when it has none.
+function tripLine(request: Detail): [string, string][] {
+  const trips = request.trips ?? [];
+  return trips.length === 0
+    ? []
+    : [["Viaje", trips.map((trip) => `${trip.code} · ${tripStatusLabel(trip.status)}`).join(", ")]];
 }
 
 type Action = (state: DecisionState, data: FormData) => Promise<DecisionState>;
@@ -58,6 +67,7 @@ export function RequestDetail({
     ["Carga", request.cargo_description],
     ["Creada", formatSantiago(request.created_at)],
     ...decision(request, showClient),
+    ...tripLine(request),
   ];
 
   return (

@@ -15,11 +15,20 @@ sql() {
 }
 
 cleanup() {
+  # An approval makes a trip (MVP-37), and a new trip writes its first event, which cannot be
+  # deleted unless the trigger is off.
   sql <<SQL
+begin;
+alter table trip_events disable trigger trip_events_immutable;
+delete from trip_events where trip_id in (
+  select t.id from trips t join transport_requests r on r.id = t.request_id where r.created_by = '$creator');
+delete from trips where request_id in (select id from transport_requests where created_by = '$creator');
+alter table trip_events enable trigger trip_events_immutable;
 delete from transport_requests where created_by = '$creator';
 delete from profiles where id in ('$ops', '$other_ops', '$creator');
 delete from auth.users where id in ('$ops', '$other_ops', '$creator');
 delete from clients where id = '$client';
+commit;
 SQL
   rm -rf "$output"
 }
